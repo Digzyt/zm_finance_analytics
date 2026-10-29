@@ -19,11 +19,26 @@
 -- staging cycle) and covers both the standard and descriptive seed shapes.
 -- =============================================================================
 
+-- The spine follows whichever route the trial balance came from, so the two
+-- can never disagree about which periods exist.
+{% if var('tb_source', 'seed') == 'intake' %}
+
+with raw_dates as (
+    -- intake already carries a period per pack, so there is nothing to derive
+    -- from posting dates.
+    select distinct cast(period as date) as period_end
+    from {{ source('intake', 'v_tb_snapshot_active') }}
+)
+
+{% else %}
+
 with raw_dates as (
     select cast("Posting_Date" as date) as period_end from {{ source('bronze_source', 'gl_entry_zaac') }}
     union
     select cast("Posting_Date" as date) as period_end from {{ source('bronze_source', 'gl_entry_mena') }}
 )
+
+{% endif %}
 
 select distinct
     period_end,

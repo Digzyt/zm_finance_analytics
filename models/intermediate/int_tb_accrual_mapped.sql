@@ -39,7 +39,7 @@ periods as (
 ),
 
 amap as (
-    select * from {{ ref('account_map') }}
+    select * from {{ ref('stg_account_map') }}
 ),
 
 sl as (

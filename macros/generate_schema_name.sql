@@ -13,12 +13,21 @@
    See dbt docs: https://docs.getdbt.com/docs/build/custom-schemas
    ============================================================================= #}
 
+{# schema_prefix: build the whole project into a parallel set of schemas
+   without touching the live ones. Empty by default, so normal runs are
+   unchanged. Used for the cutover proof:
+
+     dbt build --vars '{tb_source: intake, schema_prefix: sandbox_}'
+
+   lands consolidation -> sandbox_consolidation and so on, so the two routes
+   can be diffed mart by mart before anything live is replaced. #}
 {% macro generate_schema_name(custom_schema_name, node) -%}
 
+    {%- set prefix = var('schema_prefix', '') -%}
     {%- if custom_schema_name is none -%}
-        {{ target.schema }}
+        {{ prefix }}{{ target.schema }}
     {%- else -%}
-        {{ custom_schema_name | trim }}
+        {{ prefix }}{{ custom_schema_name | trim }}
     {%- endif -%}
 
 {%- endmacro %}

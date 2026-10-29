@@ -10,7 +10,7 @@ Major changes since the initial build. Read this before working in the model.
 
 **Reconciliation status: 2,402 of 2,484 SCI/SFP line cells tie exactly to the client's own statements (96.7%), total absolute difference KES 8,424,090** — down from KES 91,316,170. ZAMRE, ZHL, Malawi and ZARIB tie on every line of both statements. **93.8% of what remains sits outside our models** (C&P 7,122,719 and ZATL 779,966, both traced to specific cells in the client's packs — see *Where the remaining variance comes from* below). Start from `Internal/Phase1_SCI_SFP_Recon_dbt_vs_Client.xlsx`.
 
-- **Data covers Jan–Jun 2026.** Every mart carries periods `2026-01 … 2026-06`.
+- **The trial balance is read from `intake`, not from the `gl_entry_*` seeds.** Since 24 October the monthly pack is uploaded through the `tb_intake` app and `stg_tb_snapshot` reads `intake.v_tb_snapshot_active`. `dbt_project.yml`'s `tb_source` var (`seed` | `intake`) selects the route and defaults to `intake`; set it to `seed` only to compare the two. **Adding a month means uploading it, not editing a seed.** Jan–Sep 2026 are loaded and every mart carries `2026-01 … 2026-09`. The chart (`gl_account_*`) and `gl_entry_uganda_assoc` also now come from intake (pt.28). **Every reconciliation figure in this document is still a June position** — the recon has not been re-run; for August and September see `Internal/Phase1_AugSep_TB_Exception_Report.xlsx`.
 - **Statement-line taxonomy mirrors the client's own SCI/SFP structure** — 51 lines in `seeds/reference/statement_line.csv`, with `category_l1/l2/l3` following their statement hierarchy (ASSETS → Non-Current/Current Assets). Our marts therefore reconcile line-for-line with `SCI Detailed` / `SFP Detailed`.
 - **`tb_category` on `statement_line`** — the client's own column-A grouping from `KES consolidated TB`, the 24-category template. Our 51 lines collapse onto it many-to-one. Exposed on `dim_statement_line` and every reporting mart so Power BI can group the TB and the statements exactly as Finance's workbook does.
 - **Mapping is derived from the client's own formula chain**, not guessed: `SCI/SFP Detailed → KES consolidated TB → TB Local Currency → source '<Entity> TB'`. To resolve any mapping question, read the client's formula for the line and follow it to the source account. This is authoritative.
@@ -40,7 +40,7 @@ Not a to-do list for the model — this is the diagnosis, so nobody re-investiga
 
 ## What this project does today
 
-The 2026 monthly Trial Balance pack (Jan–Jun, *Finance Templates → 2026 TBs*) is landed as **monthly G/L movement seeds** and flows through a layered dbt pipeline. `period` is a first-class dimension: every reporting mart carries one row per period, so you get the full month-by-month history, not a single snapshot.
+The 2026 monthly Trial Balance pack (Jan–Aug, *Finance Templates → 2026 TBs → Consolidated Accounts*) is landed as **monthly G/L movement seeds** and flows through a layered dbt pipeline. `period` is a first-class dimension: every reporting mart carries one row per period, so you get the full month-by-month history, not a single snapshot.
 
 ```
 seeds/bronze/*.csv          monthly G/L MOVEMENTS per entity, PRE-accrual (each row = that month's delta)
@@ -50,7 +50,7 @@ seeds/reference/tb_accrual   the client's accrual overlay, also as monthly movem
 bronze_source.*             per-company landing tables — mirrors BC's schema
     │
     ▼
-staging.stg_report_periods  the period spine (distinct month-ends: 2026-01 … 2026-06)
+staging.stg_report_periods  the period spine (distinct month-ends: 2026-01 … 2026-08)
 staging.stg_gl_entry        unioned + Company_Name; CROSS JOINED to the spine so each
 staging.stg_tb_accrual      movement contributes to every period >= its own month
     │                       (cumulative sum to a period = the TB "as at" that month)
@@ -93,7 +93,7 @@ DEBTOR ANALYSIS  (a separate manual-input branch, not part of the TB chain:
                                                                                      (band grain)
 ```
 
-**Every `rpt_*` table has a `period` column** valued `2026-01` … `2026-06`. Each period is the **cumulative year-to-date position as at that month-end**, translated at that month's FX rate. `select * from consolidation.rpt_consolidated_sci` returns all six months; filter `where period = '2026-03'` for one month.
+**Every `rpt_*` table has a `period` column** valued `2026-01` … `2026-08` once the seeds are rebuilt (`2026-01 … 2026-06` until then). Each period is the **cumulative year-to-date position as at that month-end**, translated at that month's FX rate. `select * from consolidation.rpt_consolidated_sci` returns all six months; filter `where period = '2026-03'` for one month.
 
 **Three things are unioned onto the mapped base in `fct_trial_balance`**, all of them the client's own constructions and all SFP-side, so none disturbs `net_profit` (which sums SCI rows only): the computed tax charge, the translation-reserve plug, and the derived `net_profit` equity line itself.
 
@@ -105,7 +105,7 @@ DEBTOR ANALYSIS  (a separate manual-input branch, not part of the TB chain:
 
 - Bronze `gl_entry_*` seeds hold **movements**, not balances. `gl_entry_zaac` row for `2026-03-31` is *March's change*, not the March balance.
 - `tb_accrual.csv` follows the same convention — monthly movements, not YTD — so it accumulates on the same spine. An account that carried an accrual last month and carries none this month has been **released** and needs an explicit reversal row, or its YTD would freeze at last month's figure. `Scripts/extract_accruals.py` generates those reversals; it self-tests that the YTD accruals net to zero within each entity-month (currently 15 of 15).
-- `stg_report_periods` lists the distinct month-ends. Staging cross-joins it: a movement dated `2026-02-28` appears under periods `2026-02` … `2026-06` (every period on/after its month).
+- `stg_report_periods` lists the distinct month-ends. Staging cross-joins it: a movement dated `2026-02-28` appears under periods `2026-02` … `2026-08` (every period on/after its month).
 - Downstream `group by (company, period, statement_line)` therefore yields the **cumulative balance as at each period** = the trial balance "as at" that month. This is standard YTD reporting.
 - `reporting_period` in `dbt_project.yml` is **no longer used to filter** — period selection is a `WHERE period = …` in your query / BI slicer. (The var is retained only as harmless metadata.)
 - Adding July: re-run `Scripts/reseed_from_packs.py --write` then `Scripts/extract_accruals.py --write` with the July pack in the folder, add July's rates to `fx_rate.csv`, and add any `tax_rate` rows for entity-periods where the client computes tax. The spine and every mart pick the new period up automatically — no model changes.
@@ -147,6 +147,7 @@ datamodel/
 │   ├── staging/
 │   │   ├── _sources.yml
 │   │   ├── _models.yml
+│   │   ├── stg_account_map.sql     # the map: intake.account_map, or the seed
 │   │   ├── stg_report_periods.sql  # the period spine (distinct month-ends)
 │   │   ├── stg_gl_entry.sql        # unions standard entities, cross-joins the spine
 │   │   ├── stg_tb_accrual.sql      # the client's accrual overlay, onto the same spine
@@ -253,7 +254,7 @@ Once `dbt build` succeeds, connect Power BI to the Postgres database (Import is 
 
 ### The golden rule: filter on `period`
 
-Every reporting table has a `period` column (`'2026-01'` … `'2026-06'`). Each row is the **cumulative YTD position as at that month-end**. Put a **`period` slicer** on every page. `dim_calendar` (in `core`) is the period dimension to anchor it.
+Every reporting table has a `period` column (`'2026-01'` … `'2026-08'` after the August rebuild). Each row is the **cumulative YTD position as at that month-end**. Put a **`period` slicer** on every page. `dim_calendar` (in `core`) is the period dimension to anchor it.
 
 ### Which table for which report
 
@@ -324,7 +325,7 @@ Account grain (`company_name × period × local_account_no`), ~5,000 rows, 11 en
 Two things to know:
 
 - **It is debit-positive, so it foots to zero.** Deliberately *not* the presentation basis used by `rpt_subsidiary_sci` / `_sfp`, where `sign_multiplier` flips income and equity positive. A trial balance that does not show credits as negative is not a trial balance.
-- **It is the only place unmapped accounts are visible.** Excluding them it ties to `rpt_subsidiary_sci` / `_sfp` in all 66 entity-periods; the unmapped rows appear here and nowhere else, which makes this the one table where you can see what is *not* reaching the statements.
+- **It is the only place unmapped accounts are visible.** Excluding them it ties to `rpt_subsidiary_sci` / `_sfp` in every entity-period (66 at the time of writing; 88 across Jan–Aug); the unmapped rows appear here and nowhere else, which makes this the one table where you can see what is *not* reaching the statements.
 
 Note `accrual_column_label` may read `derived: after - amount (…)`. That flags a row where the client's netted column moved but their accrual column did not, so our decomposition is derived rather than lifted — the reported figure is still theirs.
 
@@ -373,7 +374,7 @@ Columns:
 
 | Column | Meaning |
 |---|---|
-| `period` | `'2026-01'` … `'2026-06'` — slice on this |
+| `period` | `'2026-01'` … `'2026-08'` — slice on this |
 | `report_line_code` / `line_label` | the management line (e.g. `zaac_revenue`, `personnel_costs`) |
 | `section` | `INCOME` or `EXPENSE` — drives subtotals |
 | `line_order` | display order (use to sort rows) |
@@ -477,11 +478,13 @@ The visual reference is **`Internal/DataQuality_PowerBI_Mockup.html`** — the i
 
 ## What the Data Engineer owns
 
-**1. `seeds/reference/account_map.csv` — populated (provisional, pending Finance confirmation).**
+**1. `intake.account_map` — the map, owned by the tb_intake app since 28 October 2026.**
 
-Carries **966 mappings** keyed on `(company_name, local_account_no)`, **effective-dated** because the client re-classifies some accounts mid-year. Derived from the client's own formula chain (see above). Remaining unmapped and open classification items are tracked in `Zamara/Internal/Phase1_Exceptions_Register.xlsx`, and the full mapping is presented for Finance sign-off in `Zamara/Internal/Phase1_Group_Mapping_Tables.xlsx`. When Finance confirms, fold corrections back into this seed.
+**The seed is no longer the source of truth.** The map is a table in the `intake` schema, written by the app's **Account map** page (`/mappings`), and dbt reads it through **`stg_account_map`**. `dbt_project.yml`'s `account_map_source` var selects `intake` (the default) or `seed`; `seeds/reference/account_map.csv` is kept as the historical snapshot and the reversible fallback, and is no longer edited. To change a mapping, use the app — `python -m tb_intake map import` is the one-off cutover and the recovery path.
 
-Schema: `(company_name, local_account_no, statement_line_code, effective_from, effective_to)`. Rebuild downstream with `dbt build --select int_account_mapping+`. `assert_account_map_no_overlaps` fails if two rows for the same account have intersecting date spans — that would fan the fact table out and double-count.
+Carries **1,020 effective-dated rows over 1,006 accounts** keyed on `(company_name, local_account_no)`, effective-dated because the client re-classifies some accounts mid-year. Derived from the client's own formula chain, plus the accounts Finance has mapped directly and by precedent (handover pt.25, pt.31). **51 accounts remain unmapped at August and 55 at September — none of them value the client reports and we drop.** An unmapped account with a nil balance moves no reported figure, which is why a backlog of unmapped codes and a clean reconciliation can both be true. Remaining unmapped and open classification items are tracked in the internal exception report and the governance pack's register.
+
+Schema is the seed's five columns plus what managing it in an application requires: `mapping_id`, `notes`, `created_by/at`, `updated_by/at`, `deleted_by/at`, `delete_reason`. **A trigger refuses two live rows covering the same date for one account** — that would fan `int_account_mapping` out and double-count — and a soft delete must carry a reason. `assert_account_map_no_overlaps` still fails the build if spans intersect, and **`assert_account_map_not_empty`** fails if the map is empty, which would silently unmap every account at once.
 
 **Do not re-map the three C&P accounts or the ZATL rates** to close the recon — see *Where the remaining variance comes from*. Both are client-side and are with Finance.
 
@@ -534,6 +537,7 @@ April is loaded (16 journals, 52 lines) from the consolidation workbook and canc
 |---|---|---|
 | YAML generic tests (`not_null`, `unique`, `accepted_values`, `unique_combination_of_columns`) | PASS | Schema-level integrity OK |
 | `assert_account_map_no_overlaps` | PASS | No effective-dated span intersects another for the same account |
+| `assert_account_map_not_empty` | PASS | The map has rows — an empty map would unmap every account silently |
 | `assert_elimination_journals_balance` | PASS | All 16 April journals balance Dr = Cr |
 | `assert_translation_plug_not_masking_unmapped` | PASS | No unmapped balance is being absorbed into translation reserve |
 | `assert_budget_subsidiary_ties_to_group` | PASS | The subsidiary budget rolls up to the group budget (income lines) |
@@ -548,7 +552,7 @@ The two warnings are diagnostic by design and don't block downstream models.
 
 ## Open items / what's not built yet
 
-- **`account_map.csv` confirmation by Finance** — 966 provisional mappings; open items in `Internal/Phase1_Exceptions_Register.xlsx`, full set for sign-off in `Internal/Phase1_Group_Mapping_Tables.xlsx`.
+- **`account_map` confirmation by Finance** — 1,020 effective-dated rows, now edited and confirmed in the tb_intake app's Account map page rather than in a seed. The open items are the unmapped accounts and the classification calls listed in `Internal/Phase1_AugSep_TB_Exception_Report.xlsx`.
 - **`rpt_group_pl` is not reliable yet** — `report_line_map.csv` must be regenerated from the current `account_map` before the management P&L can be trusted. The SCI/SFP marts are unaffected.
 - **MENA's SCI** — 10 cells / KES 75,753 out. MENA is the one entity whose accounts carry no BC codes in the packs, so it is mapped on description alone via a synthetic `MENA-<md5>` code. The most likely place to find a genuine mapping error on our side.
 - **Nigeria** — KES 419,987 across 6 cells, including a 322,570 `other_income` balance the pack's own `SCI Detailed` shows as nil. Not yet diagnosed.
@@ -557,10 +561,10 @@ The two warnings are diagnostic by design and don't block downstream models.
 - **The group tax journal's own translation difference** — the client debits an SCI line at average and credits an SFP line at closing, which generates a small residual neither they nor we recognise. Flagged for Finance rather than silently modelled.
 - **Group P&L revenue-stream split** (Actuarial / Multicarrier / Grouplife / Medical / Special Projects …) — needs BC department dimensions or a Finance allocation; revenue is at entity grain until then.
 - **Bad-debt provision** in `rpt_group_pl` — NULL today; Wave 3.2 (Bad Debt Provisioning) computation.
-- **NO FISCAL-YEAR CONCEPT — read before loading 2025 comparatives or 2027 data.** The period cross-join in `stg_gl_entry` is `Posting_Date <= period_end` with no lower bound, so accumulation is **inception-to-date, not year-to-date**. Correct for the SFP, wrong for the SCI across a year boundary: at `2027-01` the SCI would sum thirteen months. `net_profit` is derived from those SCI rows and posted to SFP equity, so the prior year's profit would be counted twice and **the SFP would stop balancing**. Separately, `load_tb.py` and `extract_accruals.py` compute `movement = new YTD − prior cumulative`, and the client's YTD resets for P&L accounts at their year end, so the first month of a new year yields a large negative artefact. **Loading the 2025 TBs — the next prior-year step below — triggers both.** Fix needs EXC-18 (fiscal year start) confirmed first. See `Project_Handover.md` pt.16.
+- **FISCAL YEAR — CLOSED on the intake route, still open on the seed route.** `stg_tb_snapshot` takes the pack's own stated year-to-date figure and accumulates nothing, so the year-end reset is data rather than a defect. The warning below applies only if `tb_source` is set back to `seed`: the period cross-join in `stg_gl_entry` is `Posting_Date <= period_end` with no lower bound, so accumulation is **inception-to-date, not year-to-date** — correct for the SFP, wrong for the SCI across a year boundary: at `2027-01` the SCI would sum thirteen months. `net_profit` is derived from those SCI rows and posted to SFP equity, so the prior year's profit would be counted twice and **the SFP would stop balancing**. Separately, `load_tb.py` and `extract_accruals.py` compute `movement = new YTD − prior cumulative`, and the client's YTD resets for P&L accounts at their year end, so the first month of a new year yields a large negative artefact. **Loading the 2025 TBs — the next prior-year step below — triggers both.** Fix needs EXC-18 (fiscal year start) confirmed first. See `Project_Handover.md` pt.16.
 - **Prior year is NOT loaded, by decision.** `rpt_group_pl.amount_prior_year_kes` is `cast(null)` and the column is kept only so the mart's shape does not move under Power BI later; `rpt_subsidiary_sci` has no such column. The budget workbook's LYMTD column would populate it cheaply and was deliberately left out: once a full year of our own actuals exists, prior year should be **derived** from `fct_trial_balance` at period − 12 months so the comparative equals the actual we published a year earlier. Taking the client's comparative instead would disagree with our own published figures — the recon has already found defects in their statements — and would have to be unwound. **Do the fiscal-year fix above first**; a prior-year comparative is exactly the thing that breaks without it.
 - Note for whenever a second year does arrive: `extract_budget.py` hardcodes 2026 periods against sheet names `Jan`…`June`, and a 2027 workbook will have **identical** sheet names, so re-running would silently drop the 2026 rows. It needs a year parameter and merge rather than replace semantics.
-- **Eliminations** — April loaded; Finance to supply subsequent months via the template. Once BC carries `IC_Partner_Code`, the intercompany journals can be generated automatically.
+- **Eliminations** — April to September loaded (347 rows); Finance to supply subsequent months via the template. Once BC carries `IC_Partner_Code`, the intercompany journals can be generated automatically.
 - `dimension_set_entry_*` / `dimension_value_*` seeds (when real BC data lands).
 - The other Phase 1 reports beyond the P&L / balance sheet (Debtor Analysis, Commission Sharing, Cash Position) — separate marts when AR sub-ledger / bank statement data are wired in.
 

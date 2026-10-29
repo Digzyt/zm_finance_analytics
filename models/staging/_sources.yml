@@ -206,64 +206,82 @@ sources:
       # -----------------------------------------------------------------
       # Dimension Set Entry — BC Table 480. Per company.
       # -----------------------------------------------------------------
-      - name: dimension_set_entry_zaac
-        description: "BC Table 480. Resolves Dimension_Set_ID -> individual dimension values."
-        columns: &dim_set_columns
-          - name: Dimension_Set_ID
-          - name: Dimension_Code
-          - name: Dimension_Value_Code
-          - name: Dimension_Value_ID
 
-      - name: dimension_set_entry_zarib
-        columns: *dim_set_columns
-      - name: dimension_set_entry_zamre
-        columns: *dim_set_columns
-      - name: dimension_set_entry_zhl
-        columns: *dim_set_columns
-      - name: dimension_set_entry_zatl
-        columns: *dim_set_columns
-      - name: dimension_set_entry_c_p
-        columns: *dim_set_columns
-      - name: dimension_set_entry_mena
-        columns: *dim_set_columns
-      - name: dimension_set_entry_malawi
-        columns: *dim_set_columns
-      - name: dimension_set_entry_nigeria
-        columns: *dim_set_columns
-      - name: dimension_set_entry_rwanda
-        columns: *dim_set_columns
-      - name: dimension_set_entry_drc
-        columns: *dim_set_columns
 
       # -----------------------------------------------------------------
       # Dimension Value — BC Table 349. Per company.
       # -----------------------------------------------------------------
-      - name: dimension_value_zaac
-        description: "BC Table 349. Dimension value master."
-        columns: &dim_value_columns
-          - name: Dimension_Code
-          - name: Code
-          - name: Name
-          - name: Dimension_Value_Type
-          - name: Totaling
 
-      - name: dimension_value_zarib
-        columns: *dim_value_columns
-      - name: dimension_value_zamre
-        columns: *dim_value_columns
-      - name: dimension_value_zhl
-        columns: *dim_value_columns
-      - name: dimension_value_zatl
-        columns: *dim_value_columns
-      - name: dimension_value_c_p
-        columns: *dim_value_columns
-      - name: dimension_value_mena
-        columns: *dim_value_columns
-      - name: dimension_value_malawi
-        columns: *dim_value_columns
-      - name: dimension_value_nigeria
-        columns: *dim_value_columns
-      - name: dimension_value_rwanda
-        columns: *dim_value_columns
-      - name: dimension_value_drc
-        columns: *dim_value_columns
+
+  # ---------------------------------------------------------------------------
+  # The intake schema: the monthly Consolidated Accounts pack as the client
+  # states it, landed by the tb_intake application. Separate from
+  # bronze_source, which stays seed-driven until the cutover is signed off.
+  #
+  # `v_tb_snapshot_active` exposes ACTIVE uploads only, so a superseded or
+  # soft-deleted month disappears from the model without anything being
+  # deleted. That view is the contract; the tables behind it are not read here.
+  #
+  # At Fabric switch time this schema moves to the Lakehouse and, as with
+  # bronze_source, only this YAML changes.
+  # ---------------------------------------------------------------------------
+  - name: intake
+    description: >
+      Trial balance snapshots as stated by the client's monthly pack —
+      year-to-date for P&L accounts, closing for balance sheet accounts —
+      landed and validated by the tb_intake application.
+    schema: intake
+    tables:
+      - name: v_tb_snapshot_active
+        description: >
+          One row per source row of every ACTIVE monthly upload. Not aggregated:
+          row identity is kept so a duplicate or blank account code stays visible
+          in the landing table. stg_tb_snapshot aggregates to account grain.
+        columns:
+          - name: entity_code
+            description: Entity code, matching entity.csv and Company_Name downstream.
+          - name: period
+            description: Month-end date of the period the pack reports.
+          - name: account_code_resolved
+            description: >
+              The code the row joins on. Differs from account_code_raw where the
+              pack carries a legacy local code, a blank, or no code column at all
+              (MENA, Nigeria) — see tb_intake/reference/account_codebook.csv.
+          - name: ledger_amount_local
+            description: >
+              Pre-accrual ledger balance, debit-positive, as stated. The single
+              derived column; the as-stated columns sit beside it untouched.
+          - name: amount_kes
+            description: The pack's own KES column where it carries one.
+
+      # -----------------------------------------------------------------
+      # The account map. Written by the tb_intake app's Account map screen,
+      # not by a seed, so mapping a new account is a Finance action rather
+      # than an engineering release. stg_account_map filters the soft
+      # deletes and is the only thing downstream should read; the
+      # `account_map_source` var switches back to the seed for comparison.
+      # -----------------------------------------------------------------
+      - name: account_map
+        description: >
+          Effective-dated (entity, account) -> statement line mapping, owned
+          by the tb_intake application since 28 October 2026. Live rows must
+          not overlap for one account — a trigger in the intake schema
+          enforces it. deleted_at is a soft delete with a reason; a deleted
+          row keeps its history and is filtered out by stg_account_map.
+        columns:
+          - name: mapping_id
+            description: Stable id, used by the app's edit and delete actions.
+          - name: company_name
+            description: Entity code, matching entity.csv and Company_Name.
+          - name: local_account_no
+            description: The resolved account code the trial balance joins on.
+          - name: statement_line_code
+            description: A statement_line.statement_line_code.
+          - name: effective_from
+            description: First period-end the mapping applies to, inclusive.
+          - name: effective_to
+            description: Last period-end the mapping applies to, inclusive.
+          - name: deleted_at
+            description: >
+              Set when the mapping was soft-deleted. Non-null rows are excluded
+              by stg_account_map.

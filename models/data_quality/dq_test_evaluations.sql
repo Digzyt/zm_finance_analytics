@@ -52,7 +52,9 @@ c05 as (
                              - coalesce(cast("Credit_Amount" as numeric(20,4)), 0)), 2)
                   || ' in functional currency'
              else null end                                                         as fail_reason
-    from {{ ref('stg_gl_entry') }}
+    -- Follows the tb_source var: both routes expose Debit_Amount and
+    -- Credit_Amount, so the footing expression above is unchanged.
+    from {% if var('tb_source', 'seed') == 'intake' %}{{ ref('stg_tb_snapshot') }}{% else %}{{ ref('stg_gl_entry') }}{% endif %}
     group by "Company_Name", period
 ),
 
@@ -221,7 +223,7 @@ c20 as (
 am as (
     select company_name, local_account_no, statement_line_code,
            cast(effective_from as date) as vf, cast(effective_to as date) as vt
-    from {{ ref('account_map') }}
+    from {{ ref('stg_account_map') }}
 ),
 am_overlap as (
     select distinct a.company_name, a.local_account_no
@@ -275,7 +277,7 @@ c22 as (
 ),
 
 -- ---- C-25  report_line_map derived from account_map (no orphans) -------------
-am_keys as (select distinct company_name, local_account_no from {{ ref('account_map') }}),
+am_keys as (select distinct company_name, local_account_no from {{ ref('stg_account_map') }}),
 c25 as (
     select
         cast('C-25' as {{ dbt.type_string() }})                                    as test_id,

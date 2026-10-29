@@ -1,0 +1,83 @@
+entity,account,description,ccy,ytd_local,ytd_kes,first_seen,2026-08_verdict,2026-08_code,2026-08_line,2026-08_others,2026-08_category,2026-08_kes_rows,2026-08_src,2026-09_verdict,2026-09_code,2026-09_line,2026-09_others,2026-09_category,2026-09_kes_rows,2026-09_src,codes_agree
+ZHL,ZHL-DUETOAMETHIS,Due to Amethis,KES,-1009593995.3,-1009593995.3,2026-09,NOT_IN_PACK,,,,,,,CHAIN,trade_and_other_payables,SFP / Trade and other payables,,Trade and other payables,67,ZHL!42,
+ZHL,ZHL-ZAMARAFIXEDIINCOME,ZAMARA Fixed Iincome Fund,KES,568654364.05,568654364.05,2026-09,NOT_IN_PACK,,,,,,,CHAIN,deposits,SFP / Deposits,,Cash and cash equivalents,151,ZHL!20,
+MENA,MENA-2C147683CC,AJ-LG (Dxb),AED,-493093.0,-17425906.62,2026-08,CHAIN,non_controlling_interests,SFP / Non-controlling interests,,Non-controlling interests,13,MENA TB!28,CHAIN,non_controlling_interests,SFP / Non-controlling interests,,Non-controlling interests,13,MENA TB!29,Yes
+MALAWI,6826/000,FDH BANK CURRENT ACCOUNT,MWK,126067325.73,9423762.53,2026-07,CHAIN,office_cash,SFP / Office Cash,,Cash and cash equivalents,74,Malawi TB!31,CHAIN,office_cash,SFP / Office Cash,,Cash and cash equivalents,75,Malawi TB!31,Yes
+MENA,MENA-CA11A04478,AJ - AJMS,AED,178613.09,6312186.6,2026-08,CHAIN,non_controlling_interests,SFP / Non-controlling interests,,Non-controlling interests,13,MENA TB!26,CHAIN,non_controlling_interests,SFP / Non-controlling interests,,Non-controlling interests,13,MENA TB!27,Yes
+MENA,MENA-F28A54FBD0,AJ - AINS,AED,-174888.59,-6180562.77,2026-08,CHAIN,non_controlling_interests,SFP / Non-controlling interests,,Non-controlling interests,13,MENA TB!25,CHAIN,non_controlling_interests,SFP / Non-controlling interests,,Non-controlling interests,13,MENA TB!26,Yes
+ZAAC,I25192,Conference Given By Us,KES,5242620.69,5242620.69,2026-07,CHAIN,entertainment,SCI / Entertainment,,Income Statement-Expenses,242,ZAAC TB!157,CHAIN,entertainment,SCI / Entertainment,,Income Statement-Expenses,244,ZAAC TB!157,Yes
+MENA,MENA-65DC9C1706,AJ-LG(Abu Dhabi),AED,-114000.0,-4028760.0,2026-08,CHAIN,non_controlling_interests,SFP / Non-controlling interests,,Non-controlling interests,13,MENA TB!29,CHAIN,non_controlling_interests,SFP / Non-controlling interests,,Non-controlling interests,13,MENA TB!30,Yes
+RWANDA,4016.2,Bank account NCBA,RWF,42973442.0,3786206.34,2026-07,CHAIN,office_cash,SFP / Office Cash,,Cash and cash equivalents,119,Rwanda!66,CHAIN,office_cash,SFP / Office Cash,,Cash and cash equivalents,121,Rwanda!66,Yes
+RWANDA,RW-TAXEXPENSE,Tax expense,RWF,40202718.77,3542089.76,2026-07,NOT_CONSOLIDATED,,,,,,Rwanda!98,NOT_CONSOLIDATED,,,,,,Rwanda!99,
+C&P,CP-IACFEES,IAC Fees,KES,-3060483.83,-3060483.83,2026-09,NOT_IN_PACK,,,,,,,CHAIN,pension_admin_fee,SCI / Pension Admin Fee,,Income Statement-Revenue,209,C & P!32,
+MENA,MENA-6C6865A0ED,AJ - RETL,AED,-68530.45,-2421866.1,2026-08,CHAIN,non_controlling_interests,SFP / Non-controlling interests,,Non-controlling interests,13,MENA TB!27,CHAIN,non_controlling_interests,SFP / Non-controlling interests,,Non-controlling interests,13,MENA TB!28,Yes
+ZHL,4080/000.2,Prof.Fees - Other,KES,1949072.7,1949072.7,2026-07,CHAIN,professional_fees,SCI / Professional Fees,,Income Statement-Expenses,237,ZHL!7,CHAIN,professional_fees,SCI / Professional Fees,,Income Statement-Expenses,239,ZHL!7,Yes
+ZHL,4080/001,Prof.Fees-Audit Fees,KES,1387500.03,1387500.03,2026-07,CHAIN,professional_fees,SCI / Professional Fees,,Income Statement-Expenses,238,ZHL!8,CHAIN,professional_fees,SCI / Professional Fees,,Income Statement-Expenses,240,ZHL!8,Yes
+MENA,MENA-1649603D19,Gratuity Exp,AED,31606.68,1116980.07,2026-08,CHAIN,personnel_costs,SCI / Personnel Costs,,Income Statement-Expenses,218,MENA TB!72,CHAIN,personnel_costs,SCI / Personnel Costs,,Income Statement-Expenses,220,MENA TB!74,Yes
+MENA,MENA-FB41D03897,Back Charge Expenses,AED,30849.0,1090203.66,2026-07,CHAIN,general_expenses,SCI / General Expenses,,Income Statement-Expenses,266,MENA TB!66,CHAIN,general_expenses,SCI / General Expenses,,Income Statement-Expenses,268,MENA TB!68,Yes
+MALAWI,3310/200,Consultants Commissions,MWK,11447727.27,855738.49,2026-07,CHAIN,personnel_costs,SCI / Personnel Costs,,Income Statement-Expenses,227,Malawi TB!63,CHAIN,personnel_costs,SCI / Personnel Costs,,Income Statement-Expenses,229,Malawi TB!63,Yes
+MALAWI,3500/200,Conference Given By Us,MWK,9800000.0,732567.87,2026-07,CHAIN,entertainment,SCI / Entertainment,,Income Statement-Expenses,242,Malawi TB!71,CHAIN,entertainment,SCI / Entertainment,,Income Statement-Expenses,244,Malawi TB!71,Yes
+NIGERIA,NG-TRAVELACCOMMODATIO,Travel & Accommodation,NGN,6969165.0,674545.48,2026-07,CHAIN,travelling,SCI / Travelling,,Income Statement-Expenses,240,Nigeria!85,CHAIN,travelling,SCI / Travelling,,Income Statement-Expenses,242,Nigeria!86,Yes
+ZAAC,B70470,SIDIAN BANK CHECK OFF,KES,-395077.0,-395077.0,2026-07,CHAIN,trade_and_other_payables,SFP / Trade and other payables,,Trade and other payables,164,ZAAC TB!105,CHAIN,trade_and_other_payables,SFP / Trade and other payables,,Trade and other payables,166,ZAAC TB!105,Yes
+ZARIB,B70261,Sidian Check Off,KES,-383822.0,-383822.0,2026-09,NOT_IN_PACK,,,,,,,CHAIN,trade_and_other_payables,SFP / Trade and other payables,,Trade and other payables,166,ZARIB TB!100,
+MALAWI,1390/500,Sundry Income,MWK,-5133332.38,-383725.96,2026-07,CHAIN,other_income,SCI / Other Income,,Income Statement-Revenue,200,Malawi TB!52,CHAIN,other_income,SCI / Other Income,,Income Statement-Revenue,202,Malawi TB!52,Yes
+NIGERIA,NG-BADDEBTSRECOVERED,Bad Debts Recovered,NGN,-3423497.3,-331360.3,2026-09,NOT_IN_PACK,,,,,,,CHAIN,other_income,SCI / Other Income,,Income Statement-Revenue,202,Nigeria!50,
+MENA,MENA-70AB1B561D,Central bank of UAE,AED,-7000.0,-247380.0,2026-09,NOT_IN_PACK,,,,,,,NOT_CONSOLIDATED,,,,,,MENA TB!18,
+C&P,CP-TRAVAIRFARES,Trav. Air Fares,KES,166600.0,166600.0,2026-09,NOT_IN_PACK,,,,,,,CHAIN,travelling,SCI / Travelling,,Income Statement-Expenses,241,C & P!41,
+MALAWI,3270/200,Training INTERNAL,MWK,1765660.55,131986.35,2026-07,CHAIN,personnel_costs,SCI / Personnel Costs,,Income Statement-Expenses,223,Malawi TB!61,CHAIN,personnel_costs,SCI / Personnel Costs,,Income Statement-Expenses,225,Malawi TB!61,Yes
+RWANDA,7050,Referral Commission Expense,RWF,851090.0,74985.9,2026-07,CHAIN,personnel_costs,SCI / Personnel Costs,,Income Statement-Expenses,227,Rwanda!48,CHAIN,personnel_costs,SCI / Personnel Costs,,Income Statement-Expenses,229,Rwanda!48,Yes
+RWANDA,2150,Audit fees,RWF,847458.0,74665.9,2026-07,CHAIN,professional_fees,SCI / Professional Fees,,Income Statement-Expenses,237,Rwanda!51,CHAIN,professional_fees,SCI / Professional Fees,,Income Statement-Expenses,239,Rwanda!51,Yes
+RWANDA,B60460,AMIFA Account,RWF,377500.0,33259.91,2026-07,CHAIN,office_cash,SFP / Office Cash,,Cash and cash equivalents,70,Rwanda!67,CHAIN,office_cash,SFP / Office Cash,,Cash and cash equivalents,71,Rwanda!67,Yes
+ZAAC,B70242,NITA - Employer,KES,-12050.0,-12050.0,2026-07,CHAIN,trade_and_other_payables,SFP / Trade and other payables,,Trade and other payables,181,ZAAC TB!93,CHAIN,trade_and_other_payables,SFP / Trade and other payables,,Trade and other payables,183,ZAAC TB!93,Yes
+ZATL,I25456,MV - Fuel Costs (non personnel),TZS,200000.0,9852.22,2026-09,NOT_IN_PACK,,,,,,,CHAIN,motor_vehicle_expenses,SCI / Motor Vehicle Expenses,,Income Statement-Expenses,286,ZATL!79,
+RWANDA,RW-MUGANGASACCOACC,Muganga Sacco Acc,RWF,100000.0,8810.57,2026-09,NOT_IN_PACK,,,,,,,CHAIN,other_receivables,SFP / Other Receivables,,Other receivables,46,Rwanda!71,
+ZATL,I25236,Courier Services Cost,TZS,114406.78,5635.8,2026-09,NOT_IN_PACK,,,,,,,CHAIN,communications,SCI / Communications,,Income Statement-Expenses,251,ZATL!69,
+MENA,MENA-07186753BA,Interest Income,AED,-141.54,-5002.02,2026-09,NOT_IN_PACK,,,,,,,CHAIN,other_income,SCI / Other Income,,Income Statement-Revenue,214,MENA TB!63,
+RWANDA,7055,Foreign Exchange Loss,RWF,55700.0,4907.49,2026-07,CHAIN,general_expenses,SCI / General Expenses,,Income Statement-Expenses,262,Rwanda!49,CHAIN,general_expenses,SCI / General Expenses,,Income Statement-Expenses,264,Rwanda!49,Yes
+MENA,MENA-F6C53B1895,Qashio Zamara Card,AED,-0.7,-24.74,2026-01,CHAIN,other_receivables,SFP / Other Receivables,,Other receivables,198,MENA TB!13,CHAIN,other_receivables,SFP / Other Receivables,,Other receivables,200,MENA TB!13,Yes
+MENA,MENA-1D282606E4,RAK Bank USD,AED,-0.4,-14.14,2026-08,CHAIN,office_cash,SFP / Office Cash,,Cash and cash equivalents,77,MENA TB!17,CHAIN,office_cash,SFP / Office Cash,,Cash and cash equivalents,78,MENA TB!17,Yes
+C&P,B55530,Directors Drawings - Current year,KES,-1.0,-1.0,2026-01,NOT_CONSOLIDATED,,,,,,C & P!13,NOT_CONSOLIDATED,,,,,,C & P!13,
+ZARIB,6700/000,Due from Shareholders,KES,-0.4,-0.4,2026-01,NOT_CONSOLIDATED,,,,,,ZARIB TB!41,NOT_CONSOLIDATED,,,,,,ZARIB TB!41,
+ZARIB,7230/000,Premium Received Suspense A/C,KES,0.2,0.2,2026-01,NOT_CONSOLIDATED,,,,,,ZARIB TB!78,NOT_CONSOLIDATED,,,,,,ZARIB TB!77,
+ZARIB,6470/000,Debtors Control - FPC,KES,-0.16,-0.16,2026-01,NOT_CONSOLIDATED,,,,,,ZARIB TB!36,NOT_CONSOLIDATED,,,,,,ZARIB TB!36,
+ZARIB,6720/000,Disposals-Clearing,KES,-0.02,-0.02,2026-01,NOT_CONSOLIDATED,,,,,,ZARIB TB!42,NOT_CONSOLIDATED,,,,,,ZARIB TB!42,
+C&P,I25029,Other Staff Costs,KES,0,0.0,2026-06,CHAIN_UNRESOLVED_LABEL,,SFP / Net Profit,,Income Statement-Expenses,225,C & P!33,CHAIN_UNRESOLVED_LABEL,,SFP / Net Profit,,Income Statement-Expenses,227,C & P!34,
+DRC,4000/000,Leasehold-Depreciation,USD,0.0,0.0,2026-01,NOT_CONSOLIDATED,,,,,,DRC TB!97,NOT_CONSOLIDATED,,,,,,DRC TB!97,
+DRC,DRC-MGMTFEES,Management Fees,USD,0.0,0.0,2026-01,NOT_IN_PACK,,,,,,,NOT_IN_PACK,,,,,,,
+DRC,I25074,Prem-Rates,USD,0.0,0.0,2026-01,NOT_IN_PACK,,,,,,,NOT_IN_PACK,,,,,,,
+MALAWI,MW-PROFIT,Profit,MWK,0.0,0.0,2026-07,NOT_IN_PACK,,,,,,,NOT_IN_PACK,,,,,,,
+MENA,MENA-B95231A0A6,Accrued liabilites,AED,0.0,0.0,2026-08,CHAIN,trade_and_other_payables,SFP / Trade and other payables,,Trade and other payables,186,MENA TB!20,CHAIN,trade_and_other_payables,SFP / Trade and other payables,,Trade and other payables,188,MENA TB!21,Yes
+MENA,MENA-BDCDD93133,Dews Payable,AED,0.0,0.0,2026-01,NOT_IN_PACK,,,,,,,NOT_IN_PACK,,,,,,,
+MENA,MENA-E9F8D3CFB5,DIFC Portal,AED,0.0,0.0,2026-01,NOT_IN_PACK,,,,,,,NOT_IN_PACK,,,,,,,
+MENA,MENA-F0C5B7EDEF,Receivable from Ainsurtech,AED,0.0,0.0,2026-01,NOT_CONSOLIDATED,,,,,,MENA TB!19,NOT_CONSOLIDATED,,,,,,MENA TB!20,
+NIGERIA,I25232,Telephone-Variable,NGN,0,0.0,2026-02,NOT_CONSOLIDATED,,,,,,Nigeria!83,NOT_CONSOLIDATED,,,,,,Nigeria!84,
+NIGERIA,I25358,Subscriptions General,NGN,0,0.0,2026-02,NOT_CONSOLIDATED,,,,,,Nigeria!80,NOT_CONSOLIDATED,,,,,,Nigeria!81,
+NIGERIA,NG-CRSTRADEOPERATING,CRS-Trade (Operating),NGN,0,0.0,2026-02,NOT_CONSOLIDATED,,,,,,Nigeria!17,NOT_CONSOLIDATED,,,,,,Nigeria!17,
+NIGERIA,NG-DEFERREDTAXLIABILI,Deferred tax liabilities,NGN,0,0.0,2026-02,NOT_CONSOLIDATED,,,,,,Nigeria!19,NOT_CONSOLIDATED,,,,,,Nigeria!19,
+NIGERIA,NG-EMOLUMENTPACKOTHER,Emolument Pack - Others,NGN,0,0.0,2026-02,NOT_CONSOLIDATED,,,,,,Nigeria!27,NOT_CONSOLIDATED,,,,,,Nigeria!27,
+NIGERIA,NG-INTERESTRECEIVED,Interest Received,NGN,0,0.0,2026-03,NOT_CONSOLIDATED,,,,,,Nigeria!49,NOT_CONSOLIDATED,,,,,,Nigeria!49,
+NIGERIA,NG-OTHERRECEIVABLES,Other Receivables,NGN,0,0.0,2026-02,NOT_CONSOLIDATED,,,,,,Nigeria!57,NOT_CONSOLIDATED,,,,,,Nigeria!58,
+NIGERIA,NG-REVALUATIONSURPLUS,Revaluation Surplus Account,NGN,0,0.0,2026-02,NOT_CONSOLIDATED,,,,,,Nigeria!77,NOT_CONSOLIDATED,,,,,,Nigeria!78,
+NIGERIA,NG-SWAREDEPRECIATION,S/ware Depreciation,NGN,0,0.0,2026-02,NOT_CONSOLIDATED,,,,,,Nigeria!78,NOT_CONSOLIDATED,,,,,,Nigeria!79,
+NIGERIA,NG-TAXATIONEDUCATIONT,Taxation - Education Tax,NGN,0,0.0,2026-02,NOT_CONSOLIDATED,,,,,,Nigeria!81,NOT_CONSOLIDATED,,,,,,Nigeria!82,
+ZAAC,B55250,Conferences - Control  A/c,KES,0,0.0,2026-07,CATEGORY_ONLY,other_receivables,(no statement line references this KES row),,Other receivables,52,ZAAC TB!32,CATEGORY_ONLY,other_receivables,(no statement line references this KES row),,Other receivables,52,ZAAC TB!32,Yes
+ZAAC,B55410,Drs Prepaid - Other,KES,0,0.0,2026-07,CHAIN,other_receivables,SFP / Other Receivables,,Other receivables,151,ZAAC TB!33,CHAIN,other_receivables,SFP / Other Receivables,,Other receivables,153,ZAAC TB!33,Yes
+ZAAC,B80140,Current Tax,KES,0,0.0,2026-07,CHAIN,tax_recoverable,SFP / Tax recoverable,,Tax recoverable,197,ZAAC TB!109,CHAIN,tax_recoverable,SFP / Tax recoverable,,Tax recoverable,199,ZAAC TB!109,Yes
+ZAAC,I10015,Management Fee - Corporate & pension trust services Ltd,KES,0.0,0.0,2026-07,CHAIN,other_income,SCI / Other Income,,Income Statement-Revenue,213,ZAAC TB!113,CHAIN,other_income,SCI / Other Income,,Income Statement-Revenue,215,ZAAC TB!113,Yes
+ZAAC,ZAAC-ZAMARAMONEYMARKETM,Zamara Money Market Management fee,KES,0,0.0,2026-07,CHAIN,other_income,SCI / Other Income,,Income Statement-Revenue,213,ZAAC TB!124,CHAIN,other_income,SCI / Other Income,,Income Statement-Revenue,215,ZAAC TB!124,Yes
+ZAMRE,1020/080,Commission,KES,0,0.0,2026-01,NOT_CONSOLIDATED,,,,,,Zamre TB!21,NOT_CONSOLIDATED,,,,,,Zamre TB!21,
+ZAMRE,B55480,Drs-Income Control,KES,0,0.0,2026-01,NOT_CONSOLIDATED,,,,,,Zamre TB!16,NOT_CONSOLIDATED,,,,,,Zamre TB!16,
+ZAMRE,I25032,Commissions - Lead Others,KES,0,0.0,2026-01,CHAIN_UNRESOLVED_LABEL,,SFP / Net Profit,,Income Statement-Expenses,226,Zamre TB!53,CHAIN_UNRESOLVED_LABEL,,SFP / Net Profit,,Income Statement-Expenses,228,Zamre TB!53,
+ZARIB,4070/000,ENTERTAINMENT LUNCH,KES,0,0.0,2026-02,CHAIN_UNRESOLVED_LABEL,,SFP / Net Profit,,Income Statement-Expenses,257,ZARIB TB!181,CHAIN_UNRESOLVED_LABEL,,SFP / Net Profit,,Income Statement-Expenses,259,ZARIB TB!181,
+ZARIB,4320/000,STAFF WELFARE,KES,0,0.0,2026-02,NOT_CONSOLIDATED,,,,,,ZARIB TB!177,NOT_CONSOLIDATED,,,,,,ZARIB TB!177,
+ZARIB,6370/000,AFFS(EA) Rental Control,KES,0,0.0,2026-02,NOT_CONSOLIDATED,,,,,,ZARIB TB!35,NOT_CONSOLIDATED,,,,,,ZARIB TB!35,
+ZARIB,6500/000,Sundry Debtors - Clearing a/c,KES,0,0.0,2026-02,NOT_CONSOLIDATED,,,,,,ZARIB TB!38,NOT_CONSOLIDATED,,,,,,ZARIB TB!38,
+ZARIB,6630/000,Other Receivables,KES,0,0.0,2026-02,NOT_CONSOLIDATED,,,,,,ZARIB TB!39,NOT_CONSOLIDATED,,,,,,ZARIB TB!39,
+ZARIB,7414/000,Dividend Proposed,KES,0,0.0,2026-02,NOT_IN_PACK,,,,,,,NOT_IN_PACK,,,,,,,
+ZARIB,7530/000,A F AFRINET INVESTMENTS LOAN ACCOUNT,KES,0,0.0,2026-02,NOT_CONSOLIDATED,,,,,,ZARIB TB!107,NOT_CONSOLIDATED,,,,,,ZARIB TB!107,
+ZARIB,I25032,Commissions - Lead,KES,0,0.0,2026-02,NOT_CONSOLIDATED,,,,,,ZARIB TB!176,NOT_CONSOLIDATED,,,,,,ZARIB TB!176,
+ZARIB,I25365,Donations-Charitable,KES,0,0.0,2026-02,NOT_CONSOLIDATED,,,,,,ZARIB TB!161,NOT_CONSOLIDATED,,,,,,ZARIB TB!161,
+ZATL,B55340.2,Accrued interest,TZS,0,0.0,2026-01,NOT_CONSOLIDATED,,,,,,ZATL!28,NOT_CONSOLIDATED,,,,,,ZATL!28,
+ZATL,B65290.2,Withholding Income Tax,TZS,0,0.0,2026-01,NOT_CONSOLIDATED,,,,,,ZATL!25,NOT_CONSOLIDATED,,,,,,ZATL!25,
+ZATL,I10094,Other Incomes,TZS,0.0,0.0,2026-01,CHAIN_UNRESOLVED_LABEL,,SFP / Net Profit,,Income Statement-Revenue,213,ZATL!46,CHAIN_UNRESOLVED_LABEL,,SFP / Net Profit,,Income Statement-Revenue,215,ZATL!46,
+ZATL,ZATL-PROFIT,Profit,TZS,0.0,0.0,2026-07,NOT_IN_PACK,,,,,,,NOT_IN_PACK,,,,,,,

@@ -8,12 +8,39 @@
 -- =============================================================================
 -- int_account_mapping
 --
--- Joins the unioned GL Entries to the local CoA and to the account_map seed
+-- Joins the unioned GL Entries to the local CoA and to the account map
 -- (which maps (Company_Name, G_L_Account_No) -> statement_line_code).
+-- stg_account_map is the only place that knows where the map lives:
+-- intake.account_map, written by the tb_intake app, or the legacy seed.
 --
 -- Output renames BC PascalCase columns to lowercase snake_case business names.
 -- From this point downstream, BC field naming disappears.
 -- =============================================================================
+
+-- The trial balance arrives by one of two routes, selected by the tb_source
+-- var (see dbt_project.yml). Both present the same minimal shape, so nothing
+-- below this CTE knows or cares which one ran.
+--
+--   intake  one model, all eleven entities, year-to-date as the client states
+--           it. No period cross-join: the cumulative balance IS the source
+--           value, which is what closes the fiscal-year gap (pt.16).
+--   seed    the bronze movement seeds re-accumulated by stg_gl_entry's cross
+--           join, plus MENA through its own descriptive model.
+--
+{% if var('tb_source', 'seed') == 'intake' %}
+
+with all_lines as (
+    select
+        "Company_Name",
+        "G_L_Account_No",
+        "Description",
+        cast("Amount"     as numeric(20, 4)) as "Amount",
+        cast("Amount_KES" as numeric(20, 4)) as "Amount_KES",
+        period
+    from {{ ref('stg_tb_snapshot') }}
+),
+
+{% else %}
 
 with gl as (
     select * from {{ ref('stg_gl_entry') }}
@@ -30,9 +57,8 @@ mena as (
     from {{ ref('stg_mena_descriptive_tb') }}
 ),
 
--- Nigeria now flows through stg_gl_entry with real BC codes (as of the
--- multi-month TB workbooks). The old stg_nigeria_descriptive_tb model is
--- retired — no longer referenced.
+-- Nigeria flows through stg_gl_entry with real BC codes (as of the multi-month
+-- TB workbooks). The old stg_nigeria_descriptive_tb model is retired.
 
 -- Bring the standard-entity GL into the same minimal shape as MENA
 gl_minimal as (
@@ -51,12 +77,14 @@ all_lines as (
     union all select * from mena
 ),
 
+{% endif %}
+
 coa as (
     select * from {{ ref('stg_gl_account') }}
 ),
 
 account_map as (
-    select * from {{ ref('account_map') }}
+    select * from {{ ref('stg_account_map') }}
 ),
 
 periods as (

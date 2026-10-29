@@ -1,0 +1,426 @@
+period,journal_id,column,heading,excel_row,category,account,account_name,amount_kes,statement_line_code
+2026-04,ELIM-2026-04-16,P,BusinessCombination,7,Share capital,B10120,Ord.Share Capital,55000000,share_capital
+2026-04,ELIM-2026-04-17,Q,InvestInMalawi,7,Share capital,B10120,Ord.Share Capital,826845.15,share_capital
+2026-04,ELIM-2026-04-19,S,InvestInNigeria,7,Share capital,B10120,Ord.Share Capital,5865016.33,share_capital
+2026-04,ELIM-2026-04-20,T,ZAACGroup,7,Share capital,B10120,Ord.Share Capital,78828038.37,share_capital
+2026-04,ELIM-2026-04-21,U,InvestInZATL,7,Share capital,B10120,Ord.Share Capital,16018444.87,share_capital
+2026-04,ELIM-2026-04-22,V,InvestInDRC,7,Share capital,B10120,Ord.Share Capital,74407985.64,share_capital
+2026-04,ELIM-2026-04-23,W,InvestInZAMRE,7,Share capital,B10120,Ord.Share Capital,5000000,share_capital
+2026-04,ELIM-2026-04-24,X,InvestInRwandaNigeria2025,7,Share capital,B10120,Ord.Share Capital,28746119.56,share_capital
+2026-04,ELIM-2026-04-25,Y,InvestInMENA,7,Share capital,B10120,Ord.Share Capital,32376134.98,share_capital
+2026-04,ELIM-2026-04-27,AA,TranslationReserve,7,Share capital,B10120,Ord.Share Capital,-33041028.21,share_capital
+2026-04,ELIM-2026-04-17,Q,InvestInMalawi,8,Translation reserve,7610/000,Funds Awaiting Capitalisation,2436154.52,translation_reserve
+2026-04,ELIM-2026-04-17,Q,InvestInMalawi,9,Translation reserve,7630/000,Share Premium,26134212.6,translation_reserve
+2026-04,ELIM-2026-04-16,P,BusinessCombination,10,Retained earnings,B15110,Distr.Reser-RetainedInc,708476597.86,retained_earnings
+2026-04,ELIM-2026-04-17,Q,InvestInMalawi,10,Retained earnings,B15110,Distr.Reser-RetainedInc,62920066,retained_earnings
+2026-04,ELIM-2026-04-18,R,MalawiShareholderLoan,10,Retained earnings,B15110,Distr.Reser-RetainedInc,-95353159,retained_earnings
+2026-04,ELIM-2026-04-20,T,ZAACGroup,10,Retained earnings,B15110,Distr.Reser-RetainedInc,-90677614,retained_earnings
+2026-04,ELIM-2026-04-26,Z,CurrencyTransProfit,10,Retained earnings,B15110,Distr.Reser-RetainedInc,965416.6,retained_earnings
+2026-04,ELIM-2026-04-30,AD,GoodwillAmortisation,10,Retained earnings,B15110,Distr.Reser-RetainedInc,150524210,retained_earnings
+2026-04,ELIM-2026-04-32,AF,DRCOpeningBalance,10,Retained earnings,B15110,Distr.Reser-RetainedInc,-37281278,retained_earnings
+2026-04,ELIM-2026-04-16,P,BusinessCombination,11,Translation reserve,7620/000,Revaluation Reserve,3360000,translation_reserve
+2026-04,ELIM-2026-04-17,Q,InvestInMalawi,12,Translation reserve,xxxx,Translation reserve,15845768.73,translation_reserve
+2026-04,ELIM-2026-04-18,R,MalawiShareholderLoan,12,Translation reserve,xxxx,Translation reserve,91064526,translation_reserve
+2026-04,ELIM-2026-04-19,S,InvestInNigeria,12,Translation reserve,xxxx,Translation reserve,11926587.67,translation_reserve
+2026-04,ELIM-2026-04-20,T,ZAACGroup,12,Translation reserve,xxxx,Translation reserve,-45727344.56,translation_reserve
+2026-04,ELIM-2026-04-21,U,InvestInZATL,12,Translation reserve,xxxx,Translation reserve,-16018444.87,translation_reserve
+2026-04,ELIM-2026-04-22,V,InvestInDRC,12,Translation reserve,xxxx,Translation reserve,3413132.36,translation_reserve
+2026-04,ELIM-2026-04-23,W,InvestInZAMRE,12,Translation reserve,xxxx,Translation reserve,-5000000,translation_reserve
+2026-04,ELIM-2026-04-25,Y,InvestInMENA,12,Translation reserve,xxxx,Translation reserve,5817911.24,translation_reserve
+2026-04,ELIM-2026-04-26,Z,CurrencyTransProfit,12,Translation reserve,xxxx,Translation reserve,-965416.6,translation_reserve
+2026-04,ELIM-2026-04-27,AA,TranslationReserve,12,Translation reserve,xxxx,Translation reserve,-18423733.71,translation_reserve
+2026-04,ELIM-2026-04-28,AB,RelocationOfReserves,12,Translation reserve,xxxx,Translation reserve,1469253,translation_reserve
+2026-04,ELIM-2026-04-34,AH,IntercoBalances,12,Translation reserve,xxxx,Translation reserve,-22187956.87,translation_reserve
+2026-04,ELIM-2026-04-17,Q,InvestInMalawi,13,Non-controlling interests,XXX,Non controlling interest,-28523553,non_controlling_interests
+2026-04,ELIM-2026-04-25,Y,InvestInMENA,13,Non-controlling interests,XXX,Non controlling interest,64693.34,non_controlling_interests
+2026-04,ELIM-2026-04-27,AA,TranslationReserve,13,Non-controlling interests,XXX,Non controlling interest,55447202.94,non_controlling_interests
+2026-04,ELIM-2026-04-28,AB,RelocationOfReserves,13,Non-controlling interests,XXX,Non controlling interest,-1469253,non_controlling_interests
+2026-04,ELIM-2026-04-16,P,BusinessCombination,36,Investment in subsidiary,B40110,Investment in subsidiary - RWANDA,-1003333508,investment_in_subsidiary
+2026-04,ELIM-2026-04-17,Q,InvestInMalawi,36,Investment in subsidiary,B40110,Investment in subsidiary - RWANDA,-24439615,investment_in_subsidiary
+2026-04,ELIM-2026-04-18,R,MalawiShareholderLoan,36,Investment in subsidiary,B40110,Investment in subsidiary - RWANDA,-85074864,investment_in_subsidiary
+2026-04,ELIM-2026-04-19,S,InvestInNigeria,36,Investment in subsidiary,B40110,Investment in subsidiary - RWANDA,-17791604,investment_in_subsidiary
+2026-04,ELIM-2026-04-20,T,ZAACGroup,36,Investment in subsidiary,B40110,Investment in subsidiary - RWANDA,-36808446.81,investment_in_subsidiary
+2026-04,ELIM-2026-04-22,V,InvestInDRC,36,Investment in subsidiary,B40110,Investment in subsidiary - RWANDA,-77821118,investment_in_subsidiary
+2026-04,ELIM-2026-04-24,X,InvestInRwandaNigeria2025,36,Investment in subsidiary,B40110,Investment in subsidiary - RWANDA,-28746119.56,investment_in_subsidiary
+2026-04,ELIM-2026-04-25,Y,InvestInMENA,36,Investment in subsidiary,B40110,Investment in subsidiary - RWANDA,-38258740,investment_in_subsidiary
+2026-04,ELIM-2026-04-27,AA,TranslationReserve,36,Investment in subsidiary,B40110,Investment in subsidiary - RWANDA,-3982441.02,investment_in_subsidiary
+2026-04,ELIM-2026-04-16,P,BusinessCombination,45,Intangible assets - goodwill,B45110,Goodwill-at Cost,236496910,goodwill
+2026-04,ELIM-2026-04-17,Q,InvestInMalawi,45,Intangible assets - goodwill,B45110,Goodwill-at Cost,-48261063,goodwill
+2026-04,ELIM-2026-04-18,R,MalawiShareholderLoan,45,Intangible assets - goodwill,B45110,Goodwill-at Cost,89363497,goodwill
+2026-04,ELIM-2026-04-20,T,ZAACGroup,45,Intangible assets - goodwill,B45110,Goodwill-at Cost,95451843,goodwill
+2026-04,ELIM-2026-04-30,AD,GoodwillAmortisation,45,Intangible assets - goodwill,B45110,Goodwill-at Cost,-150524210,goodwill
+2026-04,ELIM-2026-04-34,AH,IntercoBalances,45,Intangible assets - goodwill,B45110,Goodwill-at Cost,31011958,goodwill
+2026-04,ELIM-2026-04-29,AC,MalawiPre2023Losses,54,Other receivables - Related parties,B55420,Due to/from Malawi,-89363498,due_from_to_related_parties
+2026-04,ELIM-2026-04-34,AH,IntercoBalances,54,Other receivables - Related parties,B55420,Due to/from Malawi,45776551.75,due_from_to_related_parties
+2026-04,ELIM-2026-04-34,AH,IntercoBalances,56,Other receivables - Related parties,B55490,DUE TO/FROM ZAMARA HOLDING CO.,-471166951.31,due_from_to_related_parties
+2026-04,ELIM-2026-04-34,AH,IntercoBalances,58,Other receivables - Related parties,B55570,Due to/from ZAAC,127392804.33,due_from_to_related_parties
+2026-04,ELIM-2026-04-34,AH,IntercoBalances,62,Other receivables - Related parties,6450/000,DUE TO/FRO ZAMARA MENA,-1985714.83,due_from_to_related_parties
+2026-04,ELIM-2026-04-29,AC,MalawiPre2023Losses,66,Trade and other payables,7500/000,Due to ZAAC Shareholders,89363498,trade_and_other_payables
+2026-04,ELIM-2026-04-32,AF,DRCOpeningBalance,66,Trade and other payables,7500/000,Due to ZAAC Shareholders,37281278,trade_and_other_payables
+2026-04,ELIM-2026-04-34,AH,IntercoBalances,141,Other receivables - Related parties,B65120,Due to/from Nigeria,-12933769.51,due_from_to_related_parties
+2026-04,ELIM-2026-04-34,AH,IntercoBalances,142,Other receivables - Related parties,B65130,Due from/to AFRIB Transactional,298817600.85,due_from_to_related_parties
+2026-04,ELIM-2026-04-34,AH,IntercoBalances,143,Other receivables - Related parties,6361/000,Due to/from Zamara Reinsurance,-57419573.48,due_from_to_related_parties
+2026-04,ELIM-2026-04-34,AH,IntercoBalances,145,Other receivables - Related parties,B65140,Dues to/from Rwanda,-1887782.58,due_from_to_related_parties
+2026-04,ELIM-2026-04-34,AH,IntercoBalances,151,Other receivables - Related parties,B65260,DUE FROM TANZANIA,-12599430.12,due_from_to_related_parties
+2026-04,ELIM-2026-04-34,AH,IntercoBalances,158,Other receivables - Related parties,B70130,Due to/from Dubai,-5359347.68,due_from_to_related_parties
+2026-04,ELIM-2026-04-34,AH,IntercoBalances,162,Other receivables - Related parties,B70160,DUE TO /From DRC,-9572570.7,due_from_to_related_parties
+2026-04,ELIM-2026-04-34,AH,IntercoBalances,163,Other receivables - Related parties,B70180,Due to/from C & P/AFFS,92114182.15,due_from_to_related_parties
+2026-04,ELIM-2026-04-17,Q,InvestInMalawi,180,Trade and other payables,B70281,Other Provisions,-6938816,trade_and_other_payables
+2026-04,ELIM-2026-04-20,T,ZAACGroup,180,Trade and other payables,B70281,Other Provisions,-1066476,trade_and_other_payables
+2026-04,ELIM-2026-04-33,AG,IntercoTransactions,210,Income Statement-Revenue,1080/000,Other Income,8499768.23,other_income
+2026-04,ELIM-2026-04-33,AG,IntercoTransactions,241,Income Statement-Expenses,3510/200,Management expenses,-8499768.23,management_expense
+2026-05,ELIM-2026-05-16,P,BusinessCombination,7,Share capital,B10120,Ord.Share Capital,55000000,share_capital
+2026-05,ELIM-2026-05-17,Q,InvestInMalawi,7,Share capital,B10120,Ord.Share Capital,826845.15,share_capital
+2026-05,ELIM-2026-05-19,S,InvestInNigeria,7,Share capital,B10120,Ord.Share Capital,5865016.33,share_capital
+2026-05,ELIM-2026-05-20,T,ZAACGroup,7,Share capital,B10120,Ord.Share Capital,78828038.37,share_capital
+2026-05,ELIM-2026-05-21,U,InvestInZATL,7,Share capital,B10120,Ord.Share Capital,16018444.87,share_capital
+2026-05,ELIM-2026-05-22,V,InvestInDRC,7,Share capital,B10120,Ord.Share Capital,17422835,share_capital
+2026-05,ELIM-2026-05-23,W,InvestInZAMRE,7,Share capital,B10120,Ord.Share Capital,5000000,share_capital
+2026-05,ELIM-2026-05-24,X,InvestInRwandaNigeria2025,7,Share capital,B10120,Ord.Share Capital,28746119.56,share_capital
+2026-05,ELIM-2026-05-25,Y,InvestInMENA,7,Share capital,B10120,Ord.Share Capital,24914736,share_capital
+2026-05,ELIM-2026-05-27,AA,TranslationReserve,7,Share capital,B10120,Ord.Share Capital,26872771.71,share_capital
+2026-05,ELIM-2026-05-17,Q,InvestInMalawi,8,Translation reserve,7610/000,Funds Awaiting Capitalisation,2436154.52,translation_reserve
+2026-05,ELIM-2026-05-17,Q,InvestInMalawi,9,Translation reserve,7630/000,Share Premium,26134212.6,translation_reserve
+2026-05,ELIM-2026-05-16,P,BusinessCombination,10,Retained earnings,B15110,Distr.Reser-RetainedInc,708476597.86,retained_earnings
+2026-05,ELIM-2026-05-17,Q,InvestInMalawi,10,Retained earnings,B15110,Distr.Reser-RetainedInc,62920066,retained_earnings
+2026-05,ELIM-2026-05-18,R,MalawiShareholderLoan,10,Retained earnings,B15110,Distr.Reser-RetainedInc,-95353159,retained_earnings
+2026-05,ELIM-2026-05-20,T,ZAACGroup,10,Retained earnings,B15110,Distr.Reser-RetainedInc,-90677614,retained_earnings
+2026-05,ELIM-2026-05-26,Z,CurrencyTransProfit,10,Retained earnings,B15110,Distr.Reser-RetainedInc,95735.52,retained_earnings
+2026-05,ELIM-2026-05-30,AD,GoodwillAmortisation,10,Retained earnings,B15110,Distr.Reser-RetainedInc,190774443,retained_earnings
+2026-05,ELIM-2026-05-32,AF,DRCOpeningBalance,10,Retained earnings,B15110,Distr.Reser-RetainedInc,-37281278,retained_earnings
+2026-05,ELIM-2026-05-16,P,BusinessCombination,11,Translation reserve,7620/000,Revaluation Reserve,3360000,translation_reserve
+2026-05,ELIM-2026-05-17,Q,InvestInMalawi,12,Translation reserve,xxxx,Translation reserve,15845768.73,translation_reserve
+2026-05,ELIM-2026-05-18,R,MalawiShareholderLoan,12,Translation reserve,xxxx,Translation reserve,91064526,translation_reserve
+2026-05,ELIM-2026-05-19,S,InvestInNigeria,12,Translation reserve,xxxx,Translation reserve,11926587.67,translation_reserve
+2026-05,ELIM-2026-05-20,T,ZAACGroup,12,Translation reserve,xxxx,Translation reserve,-45727344.56,translation_reserve
+2026-05,ELIM-2026-05-21,U,InvestInZATL,12,Translation reserve,xxxx,Translation reserve,-16018444.87,translation_reserve
+2026-05,ELIM-2026-05-22,V,InvestInDRC,12,Translation reserve,xxxx,Translation reserve,3596799,translation_reserve
+2026-05,ELIM-2026-05-23,W,InvestInZAMRE,12,Translation reserve,xxxx,Translation reserve,-5000000,translation_reserve
+2026-05,ELIM-2026-05-25,Y,InvestInMENA,12,Translation reserve,xxxx,Translation reserve,6891095,translation_reserve
+2026-05,ELIM-2026-05-26,Z,CurrencyTransProfit,12,Translation reserve,xxxx,Translation reserve,-95735.52,translation_reserve
+2026-05,ELIM-2026-05-27,AA,TranslationReserve,12,Translation reserve,xxxx,Translation reserve,-38228024.61,translation_reserve
+2026-05,ELIM-2026-05-28,AB,RelocationOfReserves,12,Translation reserve,xxxx,Translation reserve,1469253,translation_reserve
+2026-05,ELIM-2026-05-34,AH,IntercoBalances,12,Translation reserve,xxxx,Translation reserve,10108671.51,translation_reserve
+2026-05,ELIM-2026-05-17,Q,InvestInMalawi,13,Non-controlling interests,XXX,Non controlling interest,-28523553,non_controlling_interests
+2026-05,ELIM-2026-05-25,Y,InvestInMENA,13,Non-controlling interests,XXX,Non controlling interest,6452909,non_controlling_interests
+2026-05,ELIM-2026-05-27,AA,TranslationReserve,13,Non-controlling interests,XXX,Non controlling interest,15337693.92,non_controlling_interests
+2026-05,ELIM-2026-05-28,AB,RelocationOfReserves,13,Non-controlling interests,XXX,Non controlling interest,-1469253,non_controlling_interests
+2026-05,ELIM-2026-05-16,P,BusinessCombination,36,Investment in subsidiary,B40110,Investment in subsidiary - RWANDA,-1003333508,investment_in_subsidiary
+2026-05,ELIM-2026-05-17,Q,InvestInMalawi,36,Investment in subsidiary,B40110,Investment in subsidiary - RWANDA,-24439615,investment_in_subsidiary
+2026-05,ELIM-2026-05-18,R,MalawiShareholderLoan,36,Investment in subsidiary,B40110,Investment in subsidiary - RWANDA,-85074864,investment_in_subsidiary
+2026-05,ELIM-2026-05-19,S,InvestInNigeria,36,Investment in subsidiary,B40110,Investment in subsidiary - RWANDA,-17791604,investment_in_subsidiary
+2026-05,ELIM-2026-05-20,T,ZAACGroup,36,Investment in subsidiary,B40110,Investment in subsidiary - RWANDA,-36808446.81,investment_in_subsidiary
+2026-05,ELIM-2026-05-22,V,InvestInDRC,36,Investment in subsidiary,B40110,Investment in subsidiary - RWANDA,-77821118,investment_in_subsidiary
+2026-05,ELIM-2026-05-24,X,InvestInRwandaNigeria2025,36,Investment in subsidiary,B40110,Investment in subsidiary - RWANDA,-28746120,investment_in_subsidiary
+2026-05,ELIM-2026-05-25,Y,InvestInMENA,36,Investment in subsidiary,B40110,Investment in subsidiary - RWANDA,-38258740,investment_in_subsidiary
+2026-05,ELIM-2026-05-27,AA,TranslationReserve,36,Investment in subsidiary,B40110,Investment in subsidiary - RWANDA,-3982441.02,investment_in_subsidiary
+2026-05,ELIM-2026-05-16,P,BusinessCombination,45,Intangible assets - goodwill,B45110,Goodwill-at Cost,236496910,goodwill
+2026-05,ELIM-2026-05-17,Q,InvestInMalawi,45,Intangible assets - goodwill,B45110,Goodwill-at Cost,-48261063,goodwill
+2026-05,ELIM-2026-05-18,R,MalawiShareholderLoan,45,Intangible assets - goodwill,B45110,Goodwill-at Cost,89363497,goodwill
+2026-05,ELIM-2026-05-20,T,ZAACGroup,45,Intangible assets - goodwill,B45110,Goodwill-at Cost,95451843,goodwill
+2026-05,ELIM-2026-05-30,AD,GoodwillAmortisation,45,Intangible assets - goodwill,B45110,Goodwill-at Cost,-190774443,goodwill
+2026-05,ELIM-2026-05-34,AH,IntercoBalances,45,Intangible assets - goodwill,B45110,Goodwill-at Cost,31011958,goodwill
+2026-05,ELIM-2026-05-29,AC,MalawiPre2023Losses,54,Other receivables - Related parties,B55420,Due to/from Malawi,-89363498,due_from_to_related_parties
+2026-05,ELIM-2026-05-34,AH,IntercoBalances,54,Other receivables - Related parties,B55420,Due to/from Malawi,38681462.1,due_from_to_related_parties
+2026-05,ELIM-2026-05-34,AH,IntercoBalances,56,Other receivables - Related parties,B55490,DUE TO/FROM ZAMARA HOLDING CO.,-495461180.56,due_from_to_related_parties
+2026-05,ELIM-2026-05-34,AH,IntercoBalances,58,Other receivables - Related parties,B55570,Due to/from ZAAC,136489833.88,due_from_to_related_parties
+2026-05,ELIM-2026-05-34,AH,IntercoBalances,62,Other receivables - Related parties,6450/000,DUE TO/FRO ZAMARA MENA,-1985714.83,due_from_to_related_parties
+2026-05,ELIM-2026-05-29,AC,MalawiPre2023Losses,66,Trade and other payables,7500/000,Due to ZAAC Shareholders,89363498,trade_and_other_payables
+2026-05,ELIM-2026-05-32,AF,DRCOpeningBalance,66,Trade and other payables,7500/000,Due to ZAAC Shareholders,37281278,trade_and_other_payables
+2026-05,ELIM-2026-05-34,AH,IntercoBalances,141,Other receivables - Related parties,B65120,Due to/from Nigeria,-13977268.91,due_from_to_related_parties
+2026-05,ELIM-2026-05-34,AH,IntercoBalances,142,Other receivables - Related parties,B65130,Due from/to AFRIB Transactional,306556029.14,due_from_to_related_parties
+2026-05,ELIM-2026-05-34,AH,IntercoBalances,143,Other receivables - Related parties,6361/000,Due to/from Zamara Reinsurance,-71577078.6,due_from_to_related_parties
+2026-05,ELIM-2026-05-34,AH,IntercoBalances,145,Other receivables - Related parties,B65140,Dues to/from Rwanda,-1887782.58,due_from_to_related_parties
+2026-05,ELIM-2026-05-34,AH,IntercoBalances,151,Other receivables - Related parties,B65260,DUE FROM TANZANIA,-13159510.79,due_from_to_related_parties
+2026-05,ELIM-2026-05-34,AH,IntercoBalances,158,Other receivables - Related parties,B70130,Due to/from Dubai,-5768116.7,due_from_to_related_parties
+2026-05,ELIM-2026-05-34,AH,IntercoBalances,162,Other receivables - Related parties,B70160,DUE TO /From DRC,-10364888.14,due_from_to_related_parties
+2026-05,ELIM-2026-05-34,AH,IntercoBalances,163,Other receivables - Related parties,B70180,Due to/from C & P/AFFS,91333586.48,due_from_to_related_parties
+2026-05,ELIM-2026-05-17,Q,InvestInMalawi,180,Trade and other payables,B70281,Other Provisions,-6938816,trade_and_other_payables
+2026-05,ELIM-2026-05-20,T,ZAACGroup,180,Trade and other payables,B70281,Other Provisions,-1066476,trade_and_other_payables
+2026-05,ELIM-2026-05-22,V,InvestInDRC,180,Trade and other payables,B70281,Other Provisions,56801484,trade_and_other_payables
+2026-05,ELIM-2026-05-33,AG,IntercoTransactions,210,Income Statement-Revenue,1080/000,Other Income,10577889.75,other_income
+2026-05,ELIM-2026-05-33,AG,IntercoTransactions,241,Income Statement-Expenses,3510/200,Management expenses,-10577889.75,management_expense
+2026-06,ELIM-2026-06-16,P,BusinessCombination,7,Share capital,B10120,Ord.Share Capital,55000000,share_capital
+2026-06,ELIM-2026-06-17,Q,InvestInMalawi,7,Share capital,B10120,Ord.Share Capital,826845.15,share_capital
+2026-06,ELIM-2026-06-19,S,InvestInNigeria,7,Share capital,B10120,Ord.Share Capital,5865016.33,share_capital
+2026-06,ELIM-2026-06-20,T,ZAACGroup,7,Share capital,B10120,Ord.Share Capital,78828038.37,share_capital
+2026-06,ELIM-2026-06-21,U,InvestInZATL,7,Share capital,B10120,Ord.Share Capital,16018444.87,share_capital
+2026-06,ELIM-2026-06-22,V,InvestInDRC,7,Share capital,B10120,Ord.Share Capital,17422835,share_capital
+2026-06,ELIM-2026-06-23,W,InvestInZAMRE,7,Share capital,B10120,Ord.Share Capital,5000000,share_capital
+2026-06,ELIM-2026-06-24,X,InvestInRwandaNigeria2025,7,Share capital,B10120,Ord.Share Capital,28746119.56,share_capital
+2026-06,ELIM-2026-06-25,Y,InvestInMENA,7,Share capital,B10120,Ord.Share Capital,24914736,share_capital
+2026-06,ELIM-2026-06-27,AA,TranslationReserve,7,Share capital,B10120,Ord.Share Capital,26795946.31,share_capital
+2026-06,ELIM-2026-06-17,Q,InvestInMalawi,8,Translation reserve,7610/000,Funds Awaiting Capitalisation,2436154.52,translation_reserve
+2026-06,ELIM-2026-06-17,Q,InvestInMalawi,9,Translation reserve,7630/000,Share Premium,26134212.6,translation_reserve
+2026-06,ELIM-2026-06-16,P,BusinessCombination,10,Retained earnings,B15110,Distr.Reser-RetainedInc,708476597.86,retained_earnings
+2026-06,ELIM-2026-06-17,Q,InvestInMalawi,10,Retained earnings,B15110,Distr.Reser-RetainedInc,62920066,retained_earnings
+2026-06,ELIM-2026-06-18,R,MalawiShareholderLoan,10,Retained earnings,B15110,Distr.Reser-RetainedInc,-95353159,retained_earnings
+2026-06,ELIM-2026-06-20,T,ZAACGroup,10,Retained earnings,B15110,Distr.Reser-RetainedInc,-90677614,retained_earnings
+2026-06,ELIM-2026-06-26,Z,CurrencyTransProfit,10,Retained earnings,B15110,Distr.Reser-RetainedInc,31814.44,retained_earnings
+2026-06,ELIM-2026-06-30,AD,GoodwillAmortisation,10,Retained earnings,B15110,Distr.Reser-RetainedInc,190774443,retained_earnings
+2026-06,ELIM-2026-06-32,AF,DRCOpeningBalance,10,Retained earnings,B15110,Distr.Reser-RetainedInc,-37281278,retained_earnings
+2026-06,ELIM-2026-06-16,P,BusinessCombination,11,Translation reserve,7620/000,Revaluation Reserve,3360000,translation_reserve
+2026-06,ELIM-2026-06-17,Q,InvestInMalawi,12,Translation reserve,xxxx,Translation reserve,15845768.73,translation_reserve
+2026-06,ELIM-2026-06-18,R,MalawiShareholderLoan,12,Translation reserve,xxxx,Translation reserve,91064526,translation_reserve
+2026-06,ELIM-2026-06-19,S,InvestInNigeria,12,Translation reserve,xxxx,Translation reserve,11926587.67,translation_reserve
+2026-06,ELIM-2026-06-20,T,ZAACGroup,12,Translation reserve,xxxx,Translation reserve,-45727344.56,translation_reserve
+2026-06,ELIM-2026-06-21,U,InvestInZATL,12,Translation reserve,xxxx,Translation reserve,-16018444.87,translation_reserve
+2026-06,ELIM-2026-06-22,V,InvestInDRC,12,Translation reserve,xxxx,Translation reserve,3596799,translation_reserve
+2026-06,ELIM-2026-06-23,W,InvestInZAMRE,12,Translation reserve,xxxx,Translation reserve,-5000000,translation_reserve
+2026-06,ELIM-2026-06-25,Y,InvestInMENA,12,Translation reserve,xxxx,Translation reserve,6891095,translation_reserve
+2026-06,ELIM-2026-06-26,Z,CurrencyTransProfit,12,Translation reserve,xxxx,Translation reserve,-31814.44,translation_reserve
+2026-06,ELIM-2026-06-27,AA,TranslationReserve,12,Translation reserve,xxxx,Translation reserve,-61258426.74,translation_reserve
+2026-06,ELIM-2026-06-28,AB,RelocationOfReserves,12,Translation reserve,xxxx,Translation reserve,1469253,translation_reserve
+2026-06,ELIM-2026-06-34,AH,IntercoBalances,12,Translation reserve,xxxx,Translation reserve,26822521.14,translation_reserve
+2026-06,ELIM-2026-06-17,Q,InvestInMalawi,13,Non-controlling interests,XXX,Non controlling interest,-28523553,non_controlling_interests
+2026-06,ELIM-2026-06-25,Y,InvestInMENA,13,Non-controlling interests,XXX,Non controlling interest,6452909,non_controlling_interests
+2026-06,ELIM-2026-06-27,AA,TranslationReserve,13,Non-controlling interests,XXX,Non controlling interest,38444921.45,non_controlling_interests
+2026-06,ELIM-2026-06-28,AB,RelocationOfReserves,13,Non-controlling interests,XXX,Non controlling interest,-1469253,non_controlling_interests
+2026-06,ELIM-2026-06-16,P,BusinessCombination,36,Investment in subsidiary,B40110,Investment in subsidiary - RWANDA,-1003333508,investment_in_subsidiary
+2026-06,ELIM-2026-06-17,Q,InvestInMalawi,36,Investment in subsidiary,B40110,Investment in subsidiary - RWANDA,-24439615,investment_in_subsidiary
+2026-06,ELIM-2026-06-18,R,MalawiShareholderLoan,36,Investment in subsidiary,B40110,Investment in subsidiary - RWANDA,-85074864,investment_in_subsidiary
+2026-06,ELIM-2026-06-19,S,InvestInNigeria,36,Investment in subsidiary,B40110,Investment in subsidiary - RWANDA,-17791604,investment_in_subsidiary
+2026-06,ELIM-2026-06-20,T,ZAACGroup,36,Investment in subsidiary,B40110,Investment in subsidiary - RWANDA,-36808446.81,investment_in_subsidiary
+2026-06,ELIM-2026-06-22,V,InvestInDRC,36,Investment in subsidiary,B40110,Investment in subsidiary - RWANDA,-77821118,investment_in_subsidiary
+2026-06,ELIM-2026-06-24,X,InvestInRwandaNigeria2025,36,Investment in subsidiary,B40110,Investment in subsidiary - RWANDA,-28746120,investment_in_subsidiary
+2026-06,ELIM-2026-06-25,Y,InvestInMENA,36,Investment in subsidiary,B40110,Investment in subsidiary - RWANDA,-38258740,investment_in_subsidiary
+2026-06,ELIM-2026-06-27,AA,TranslationReserve,36,Investment in subsidiary,B40110,Investment in subsidiary - RWANDA,-3982441.02,investment_in_subsidiary
+2026-06,ELIM-2026-06-16,P,BusinessCombination,45,Intangible assets - goodwill,B45110,Goodwill-at Cost,236496910,goodwill
+2026-06,ELIM-2026-06-17,Q,InvestInMalawi,45,Intangible assets - goodwill,B45110,Goodwill-at Cost,-48261063,goodwill
+2026-06,ELIM-2026-06-18,R,MalawiShareholderLoan,45,Intangible assets - goodwill,B45110,Goodwill-at Cost,89363497,goodwill
+2026-06,ELIM-2026-06-20,T,ZAACGroup,45,Intangible assets - goodwill,B45110,Goodwill-at Cost,95451843,goodwill
+2026-06,ELIM-2026-06-30,AD,GoodwillAmortisation,45,Intangible assets - goodwill,B45110,Goodwill-at Cost,-190774443,goodwill
+2026-06,ELIM-2026-06-34,AH,IntercoBalances,45,Intangible assets - goodwill,B45110,Goodwill-at Cost,31011958,goodwill
+2026-06,ELIM-2026-06-29,AC,MalawiPre2023Losses,54,Other receivables - Related parties,B55420,Due to/from Malawi,-89363498,due_from_to_related_parties
+2026-06,ELIM-2026-06-34,AH,IntercoBalances,54,Other receivables - Related parties,B55420,Due to/from Malawi,45776551.75,due_from_to_related_parties
+2026-06,ELIM-2026-06-34,AH,IntercoBalances,56,Other receivables - Related parties,B55490,DUE TO/FROM ZAMARA HOLDING CO.,-520341277.77,due_from_to_related_parties
+2026-06,ELIM-2026-06-34,AH,IntercoBalances,58,Other receivables - Related parties,B55570,Due to/from ZAAC,137799457.2,due_from_to_related_parties
+2026-06,ELIM-2026-06-34,AH,IntercoBalances,62,Other receivables - Related parties,6450/000,DUE TO/FRO ZAMARA MENA,-1985714.83,due_from_to_related_parties
+2026-06,ELIM-2026-06-29,AC,MalawiPre2023Losses,66,Trade and other payables,7500/000,Due to ZAAC Shareholders,89363498,trade_and_other_payables
+2026-06,ELIM-2026-06-32,AF,DRCOpeningBalance,66,Trade and other payables,7500/000,Due to ZAAC Shareholders,37281278,trade_and_other_payables
+2026-06,ELIM-2026-06-34,AH,IntercoBalances,142,Other receivables - Related parties,B65120,Due to/from Nigeria,-11847345.64,due_from_to_related_parties
+2026-06,ELIM-2026-06-34,AH,IntercoBalances,143,Other receivables - Related parties,B65130,Due from/to AFRIB Transactional,306360960.16,due_from_to_related_parties
+2026-06,ELIM-2026-06-34,AH,IntercoBalances,144,Other receivables - Related parties,6361/000,Due to/from Zamara Reinsurance,-67509436.66,due_from_to_related_parties
+2026-06,ELIM-2026-06-34,AH,IntercoBalances,146,Other receivables - Related parties,B65140,Dues to/from Rwanda,-1887782.58,due_from_to_related_parties
+2026-06,ELIM-2026-06-34,AH,IntercoBalances,152,Other receivables - Related parties,B65260,DUE FROM TANZANIA,-12599430.12,due_from_to_related_parties
+2026-06,ELIM-2026-06-34,AH,IntercoBalances,159,Other receivables - Related parties,B70130,Due to/from Dubai,-9751678.76,due_from_to_related_parties
+2026-06,ELIM-2026-06-34,AH,IntercoBalances,163,Other receivables - Related parties,B70160,DUE TO /From DRC,-9572570.7,due_from_to_related_parties
+2026-06,ELIM-2026-06-34,AH,IntercoBalances,164,Other receivables - Related parties,B70180,Due to/from C & P/AFFS,87723788.81,due_from_to_related_parties
+2026-06,ELIM-2026-06-17,Q,InvestInMalawi,181,Trade and other payables,B70281,Other Provisions,-6938816,trade_and_other_payables
+2026-06,ELIM-2026-06-20,T,ZAACGroup,181,Trade and other payables,B70281,Other Provisions,-1066476,trade_and_other_payables
+2026-06,ELIM-2026-06-22,V,InvestInDRC,181,Trade and other payables,B70281,Other Provisions,56801484,trade_and_other_payables
+2026-06,ELIM-2026-06-33,AG,IntercoTransactions,211,Income Statement-Revenue,1080/000,Other Income,16055015.45,other_income
+2026-06,ELIM-2026-06-33,AG,IntercoTransactions,242,Income Statement-Expenses,3510/200,Management expenses,-16055015.45,management_expense
+2026-07,ELIM-2026-07-16,P,BusinessCombination,7,Share capital,B10120,Ord.Share Capital,55000000,share_capital
+2026-07,ELIM-2026-07-17,Q,InvestInMalawi,7,Share capital,B10120,Ord.Share Capital,826845.15,share_capital
+2026-07,ELIM-2026-07-19,S,InvestInNigeria,7,Share capital,B10120,Ord.Share Capital,5865016.33,share_capital
+2026-07,ELIM-2026-07-20,T,ZAACGroup,7,Share capital,B10120,Ord.Share Capital,78828038.37,share_capital
+2026-07,ELIM-2026-07-21,U,InvestInZATL,7,Share capital,B10120,Ord.Share Capital,16018444.87,share_capital
+2026-07,ELIM-2026-07-22,V,InvestInDRC,7,Share capital,B10120,Ord.Share Capital,17422835,share_capital
+2026-07,ELIM-2026-07-23,W,InvestInZAMRE,7,Share capital,B10120,Ord.Share Capital,5000000,share_capital
+2026-07,ELIM-2026-07-24,X,InvestInRwandaNigeria2025,7,Share capital,B10120,Ord.Share Capital,28746119.56,share_capital
+2026-07,ELIM-2026-07-25,Y,InvestInMENA,7,Share capital,B10120,Ord.Share Capital,30829536,share_capital
+2026-07,ELIM-2026-07-27,AA,TranslationReserve,7,Share capital,B10120,Ord.Share Capital,35257663.52,share_capital
+2026-07,ELIM-2026-07-17,Q,InvestInMalawi,8,Translation reserve,7610/000,Funds Awaiting Capitalisation,2436154.52,translation_reserve
+2026-07,ELIM-2026-07-17,Q,InvestInMalawi,9,Translation reserve,7630/000,Share Premium,26134212.6,translation_reserve
+2026-07,ELIM-2026-07-16,P,BusinessCombination,10,Retained earnings,B15110,Distr.Reser-RetainedInc,708476597.86,retained_earnings
+2026-07,ELIM-2026-07-17,Q,InvestInMalawi,10,Retained earnings,B15110,Distr.Reser-RetainedInc,62920066,retained_earnings
+2026-07,ELIM-2026-07-18,R,MalawiShareholderLoan,10,Retained earnings,B15110,Distr.Reser-RetainedInc,-95353159,retained_earnings
+2026-07,ELIM-2026-07-20,T,ZAACGroup,10,Retained earnings,B15110,Distr.Reser-RetainedInc,-90677614,retained_earnings
+2026-07,ELIM-2026-07-26,Z,CurrencyTransProfit,10,Retained earnings,B15110,Distr.Reser-RetainedInc,207186.9,retained_earnings
+2026-07,ELIM-2026-07-30,AD,GoodwillAmortisation,10,Retained earnings,B15110,Distr.Reser-RetainedInc,190774443,retained_earnings
+2026-07,ELIM-2026-07-32,AF,DRCOpeningBalance,10,Retained earnings,B15110,Distr.Reser-RetainedInc,-37281278,retained_earnings
+2026-07,ELIM-2026-07-16,P,BusinessCombination,11,Translation reserve,7620/000,Revaluation Reserve,3360000,translation_reserve
+2026-07,ELIM-2026-07-17,Q,InvestInMalawi,12,Translation reserve,xxxx,Translation reserve,15845768.73,translation_reserve
+2026-07,ELIM-2026-07-18,R,MalawiShareholderLoan,12,Translation reserve,xxxx,Translation reserve,91064526,translation_reserve
+2026-07,ELIM-2026-07-19,S,InvestInNigeria,12,Translation reserve,xxxx,Translation reserve,11926587.67,translation_reserve
+2026-07,ELIM-2026-07-20,T,ZAACGroup,12,Translation reserve,xxxx,Translation reserve,-45727344.56,translation_reserve
+2026-07,ELIM-2026-07-21,U,InvestInZATL,12,Translation reserve,xxxx,Translation reserve,-16018444.87,translation_reserve
+2026-07,ELIM-2026-07-22,V,InvestInDRC,12,Translation reserve,xxxx,Translation reserve,3596799,translation_reserve
+2026-07,ELIM-2026-07-23,W,InvestInZAMRE,12,Translation reserve,xxxx,Translation reserve,-5000000,translation_reserve
+2026-07,ELIM-2026-07-25,Y,InvestInMENA,12,Translation reserve,xxxx,Translation reserve,6891095,translation_reserve
+2026-07,ELIM-2026-07-26,Z,CurrencyTransProfit,12,Translation reserve,xxxx,Translation reserve,-207186.9,translation_reserve
+2026-07,ELIM-2026-07-27,AA,TranslationReserve,12,Translation reserve,xxxx,Translation reserve,-59304752.65,translation_reserve
+2026-07,ELIM-2026-07-28,AB,RelocationOfReserves,12,Translation reserve,xxxx,Translation reserve,1469253,translation_reserve
+2026-07,ELIM-2026-07-34,AH,IntercoBalances,12,Translation reserve,xxxx,Translation reserve,32797118.04,translation_reserve
+2026-07,ELIM-2026-07-17,Q,InvestInMalawi,13,Non-controlling interests,XXX,Non controlling interest,-28523553,non_controlling_interests
+2026-07,ELIM-2026-07-25,Y,InvestInMENA,13,Non-controlling interests,XXX,Non controlling interest,6452909,non_controlling_interests
+2026-07,ELIM-2026-07-27,AA,TranslationReserve,13,Non-controlling interests,XXX,Non controlling interest,28029530.16,non_controlling_interests
+2026-07,ELIM-2026-07-28,AB,RelocationOfReserves,13,Non-controlling interests,XXX,Non controlling interest,-1469253,non_controlling_interests
+2026-07,ELIM-2026-07-16,P,BusinessCombination,36,Investment in subsidiary,B40110,Investment in subsidiary - RWANDA,-1003333508,investment_in_subsidiary
+2026-07,ELIM-2026-07-17,Q,InvestInMalawi,36,Investment in subsidiary,B40110,Investment in subsidiary - RWANDA,-24439615,investment_in_subsidiary
+2026-07,ELIM-2026-07-18,R,MalawiShareholderLoan,36,Investment in subsidiary,B40110,Investment in subsidiary - RWANDA,-85074864,investment_in_subsidiary
+2026-07,ELIM-2026-07-19,S,InvestInNigeria,36,Investment in subsidiary,B40110,Investment in subsidiary - RWANDA,-17791604,investment_in_subsidiary
+2026-07,ELIM-2026-07-20,T,ZAACGroup,36,Investment in subsidiary,B40110,Investment in subsidiary - RWANDA,-36808446.81,investment_in_subsidiary
+2026-07,ELIM-2026-07-22,V,InvestInDRC,36,Investment in subsidiary,B40110,Investment in subsidiary - RWANDA,-77821118,investment_in_subsidiary
+2026-07,ELIM-2026-07-24,X,InvestInRwandaNigeria2025,36,Investment in subsidiary,B40110,Investment in subsidiary - RWANDA,-28746120,investment_in_subsidiary
+2026-07,ELIM-2026-07-25,Y,InvestInMENA,36,Investment in subsidiary,B40110,Investment in subsidiary - RWANDA,-44173540,investment_in_subsidiary
+2026-07,ELIM-2026-07-27,AA,TranslationReserve,36,Investment in subsidiary,B40110,Investment in subsidiary - RWANDA,-3982441.02,investment_in_subsidiary
+2026-07,ELIM-2026-07-16,P,BusinessCombination,45,Intangible assets - goodwill,B45110,Goodwill-at Cost,236496910,goodwill
+2026-07,ELIM-2026-07-17,Q,InvestInMalawi,45,Intangible assets - goodwill,B45110,Goodwill-at Cost,-48261063,goodwill
+2026-07,ELIM-2026-07-18,R,MalawiShareholderLoan,45,Intangible assets - goodwill,B45110,Goodwill-at Cost,89363497,goodwill
+2026-07,ELIM-2026-07-20,T,ZAACGroup,45,Intangible assets - goodwill,B45110,Goodwill-at Cost,95451843,goodwill
+2026-07,ELIM-2026-07-30,AD,GoodwillAmortisation,45,Intangible assets - goodwill,B45110,Goodwill-at Cost,-190774443,goodwill
+2026-07,ELIM-2026-07-34,AH,IntercoBalances,45,Intangible assets - goodwill,B45110,Goodwill-at Cost,31011958,goodwill
+2026-07,ELIM-2026-07-29,AC,MalawiPre2023Losses,54,Other receivables - Related parties,B55420,Due to/from Malawi,-89363498,due_from_to_related_parties
+2026-07,ELIM-2026-07-34,AH,IntercoBalances,54,Other receivables - Related parties,B55420,Due to/from Malawi,45428883.84,due_from_to_related_parties
+2026-07,ELIM-2026-07-34,AH,IntercoBalances,56,Other receivables - Related parties,B55490,DUE TO/FROM ZAMARA HOLDING CO.,-529891196.7,due_from_to_related_parties
+2026-07,ELIM-2026-07-34,AH,IntercoBalances,58,Other receivables - Related parties,B55570,Due to/from ZAAC,129548995.44,due_from_to_related_parties
+2026-07,ELIM-2026-07-34,AH,IntercoBalances,62,Other receivables - Related parties,6450/000,DUE TO/FRO ZAMARA MENA,-1985714.83,due_from_to_related_parties
+2026-07,ELIM-2026-07-29,AC,MalawiPre2023Losses,66,Trade and other payables,7500/000,Due to ZAAC Shareholders,89363498,trade_and_other_payables
+2026-07,ELIM-2026-07-32,AF,DRCOpeningBalance,66,Trade and other payables,7500/000,Due to ZAAC Shareholders,37281278,trade_and_other_payables
+2026-07,ELIM-2026-07-34,AH,IntercoBalances,143,Other receivables - Related parties,B65120,Due to/from Nigeria,-11847345.64,due_from_to_related_parties
+2026-07,ELIM-2026-07-34,AH,IntercoBalances,144,Other receivables - Related parties,B65130,Due from/to AFRIB Transactional,326687492.87,due_from_to_related_parties
+2026-07,ELIM-2026-07-34,AH,IntercoBalances,145,Other receivables - Related parties,6361/000,Due to/from Zamara Reinsurance,-73509436.66,due_from_to_related_parties
+2026-07,ELIM-2026-07-34,AH,IntercoBalances,147,Other receivables - Related parties,B65140,Dues to/from Rwanda,-1887782.58,due_from_to_related_parties
+2026-07,ELIM-2026-07-34,AH,IntercoBalances,153,Other receivables - Related parties,B65260,DUE FROM TANZANIA,-12599430.12,due_from_to_related_parties
+2026-07,ELIM-2026-07-34,AH,IntercoBalances,160,Other receivables - Related parties,B70130,Due to/from Dubai,-11170606.1,due_from_to_related_parties
+2026-07,ELIM-2026-07-34,AH,IntercoBalances,164,Other receivables - Related parties,B70160,DUE TO /From DRC,-9572570.7,due_from_to_related_parties
+2026-07,ELIM-2026-07-34,AH,IntercoBalances,165,Other receivables - Related parties,B70180,Due to/from C & P/AFFS,86989635.14,due_from_to_related_parties
+2026-07,ELIM-2026-07-17,Q,InvestInMalawi,182,Trade and other payables,B70281,Other Provisions,-6938816,trade_and_other_payables
+2026-07,ELIM-2026-07-20,T,ZAACGroup,182,Trade and other payables,B70281,Other Provisions,-1066476,trade_and_other_payables
+2026-07,ELIM-2026-07-22,V,InvestInDRC,182,Trade and other payables,B70281,Other Provisions,56801484,trade_and_other_payables
+2026-07,ELIM-2026-07-33,AG,IntercoTransactions,212,Income Statement-Revenue,1080/000,Other Income,18709744.26,other_income
+2026-07,ELIM-2026-07-33,AG,IntercoTransactions,243,Income Statement-Expenses,3510/200,Management expenses,-18709744.26,management_expense
+2026-08,ELIM-2026-08-16,P,BusinessCombination,7,Share capital,B10120,Ord.Share Capital,55000000,share_capital
+2026-08,ELIM-2026-08-17,Q,InvestInMalawi,7,Share capital,B10120,Ord.Share Capital,826845.15,share_capital
+2026-08,ELIM-2026-08-19,S,InvestInNigeria,7,Share capital,B10120,Ord.Share Capital,5865016.33,share_capital
+2026-08,ELIM-2026-08-20,T,ZAACGroup,7,Share capital,B10120,Ord.Share Capital,78828038.37,share_capital
+2026-08,ELIM-2026-08-21,U,InvestInZATL,7,Share capital,B10120,Ord.Share Capital,16018444.87,share_capital
+2026-08,ELIM-2026-08-22,V,InvestInDRC,7,Share capital,B10120,Ord.Share Capital,17422835,share_capital
+2026-08,ELIM-2026-08-23,W,InvestInZAMRE,7,Share capital,B10120,Ord.Share Capital,5000000,share_capital
+2026-08,ELIM-2026-08-24,X,InvestInRwandaNigeria2025,7,Share capital,B10120,Ord.Share Capital,28746119.56,share_capital
+2026-08,ELIM-2026-08-25,Y,InvestInMENA,7,Share capital,B10120,Ord.Share Capital,30829536,share_capital
+2026-08,ELIM-2026-08-27,AA,TranslationReserve,7,Share capital,B10120,Ord.Share Capital,35084111.6,share_capital
+2026-08,ELIM-2026-08-17,Q,InvestInMalawi,8,Translation reserve,7610/000,Funds Awaiting Capitalisation,2436154.52,translation_reserve
+2026-08,ELIM-2026-08-17,Q,InvestInMalawi,9,Translation reserve,7630/000,Share Premium,26134212.6,translation_reserve
+2026-08,ELIM-2026-08-16,P,BusinessCombination,10,Retained earnings,B15110,Distr.Reser-RetainedInc,708476597.86,retained_earnings
+2026-08,ELIM-2026-08-17,Q,InvestInMalawi,10,Retained earnings,B15110,Distr.Reser-RetainedInc,62920066,retained_earnings
+2026-08,ELIM-2026-08-18,R,MalawiShareholderLoan,10,Retained earnings,B15110,Distr.Reser-RetainedInc,-95353159,retained_earnings
+2026-08,ELIM-2026-08-20,T,ZAACGroup,10,Retained earnings,B15110,Distr.Reser-RetainedInc,-90677614,retained_earnings
+2026-08,ELIM-2026-08-26,Z,CurrencyTransProfit,10,Retained earnings,B15110,Distr.Reser-RetainedInc,178053.57,retained_earnings
+2026-08,ELIM-2026-08-30,AD,GoodwillAmortisation,10,Retained earnings,B15110,Distr.Reser-RetainedInc,190774443,retained_earnings
+2026-08,ELIM-2026-08-32,AF,DRCOpeningBalance,10,Retained earnings,B15110,Distr.Reser-RetainedInc,-37281278,retained_earnings
+2026-08,ELIM-2026-08-16,P,BusinessCombination,11,Translation reserve,7620/000,Revaluation Reserve,3360000,translation_reserve
+2026-08,ELIM-2026-08-17,Q,InvestInMalawi,12,Translation reserve,xxxx,Translation reserve,15845768.73,translation_reserve
+2026-08,ELIM-2026-08-18,R,MalawiShareholderLoan,12,Translation reserve,xxxx,Translation reserve,91064526,translation_reserve
+2026-08,ELIM-2026-08-19,S,InvestInNigeria,12,Translation reserve,xxxx,Translation reserve,11926587.67,translation_reserve
+2026-08,ELIM-2026-08-20,T,ZAACGroup,12,Translation reserve,xxxx,Translation reserve,-45727344.56,translation_reserve
+2026-08,ELIM-2026-08-21,U,InvestInZATL,12,Translation reserve,xxxx,Translation reserve,-16018444.87,translation_reserve
+2026-08,ELIM-2026-08-22,V,InvestInDRC,12,Translation reserve,xxxx,Translation reserve,3596799,translation_reserve
+2026-08,ELIM-2026-08-23,W,InvestInZAMRE,12,Translation reserve,xxxx,Translation reserve,-5000000,translation_reserve
+2026-08,ELIM-2026-08-25,Y,InvestInMENA,12,Translation reserve,xxxx,Translation reserve,6891095,translation_reserve
+2026-08,ELIM-2026-08-26,Z,CurrencyTransProfit,12,Translation reserve,xxxx,Translation reserve,-178053.57,translation_reserve
+2026-08,ELIM-2026-08-27,AA,TranslationReserve,12,Translation reserve,xxxx,Translation reserve,-57862891.81,translation_reserve
+2026-08,ELIM-2026-08-28,AB,RelocationOfReserves,12,Translation reserve,xxxx,Translation reserve,1469253,translation_reserve
+2026-08,ELIM-2026-08-34,AH,IntercoBalances,12,Translation reserve,xxxx,Translation reserve,34349431.84,translation_reserve
+2026-08,ELIM-2026-08-17,Q,InvestInMalawi,13,Non-controlling interests,XXX,Non controlling interest,-28523553,non_controlling_interests
+2026-08,ELIM-2026-08-25,Y,InvestInMENA,13,Non-controlling interests,XXX,Non controlling interest,6452909,non_controlling_interests
+2026-08,ELIM-2026-08-27,AA,TranslationReserve,13,Non-controlling interests,XXX,Non controlling interest,26761221.23,non_controlling_interests
+2026-08,ELIM-2026-08-28,AB,RelocationOfReserves,13,Non-controlling interests,XXX,Non controlling interest,-1469253,non_controlling_interests
+2026-08,ELIM-2026-08-16,P,BusinessCombination,36,Investment in subsidiary,B40110,Investment in subsidiary - RWANDA,-1003333508,investment_in_subsidiary
+2026-08,ELIM-2026-08-17,Q,InvestInMalawi,36,Investment in subsidiary,B40110,Investment in subsidiary - RWANDA,-24439615,investment_in_subsidiary
+2026-08,ELIM-2026-08-18,R,MalawiShareholderLoan,36,Investment in subsidiary,B40110,Investment in subsidiary - RWANDA,-85074864,investment_in_subsidiary
+2026-08,ELIM-2026-08-19,S,InvestInNigeria,36,Investment in subsidiary,B40110,Investment in subsidiary - RWANDA,-17791604,investment_in_subsidiary
+2026-08,ELIM-2026-08-20,T,ZAACGroup,36,Investment in subsidiary,B40110,Investment in subsidiary - RWANDA,-36808446.81,investment_in_subsidiary
+2026-08,ELIM-2026-08-22,V,InvestInDRC,36,Investment in subsidiary,B40110,Investment in subsidiary - RWANDA,-77821118,investment_in_subsidiary
+2026-08,ELIM-2026-08-24,X,InvestInRwandaNigeria2025,36,Investment in subsidiary,B40110,Investment in subsidiary - RWANDA,-28746120,investment_in_subsidiary
+2026-08,ELIM-2026-08-25,Y,InvestInMENA,36,Investment in subsidiary,B40110,Investment in subsidiary - RWANDA,-44173540,investment_in_subsidiary
+2026-08,ELIM-2026-08-27,AA,TranslationReserve,36,Investment in subsidiary,B40110,Investment in subsidiary - RWANDA,-3982441.02,investment_in_subsidiary
+2026-08,ELIM-2026-08-16,P,BusinessCombination,45,Intangible assets - goodwill,B45110,Goodwill-at Cost,236496910,goodwill
+2026-08,ELIM-2026-08-17,Q,InvestInMalawi,45,Intangible assets - goodwill,B45110,Goodwill-at Cost,-48261063,goodwill
+2026-08,ELIM-2026-08-18,R,MalawiShareholderLoan,45,Intangible assets - goodwill,B45110,Goodwill-at Cost,89363497,goodwill
+2026-08,ELIM-2026-08-20,T,ZAACGroup,45,Intangible assets - goodwill,B45110,Goodwill-at Cost,95451843,goodwill
+2026-08,ELIM-2026-08-30,AD,GoodwillAmortisation,45,Intangible assets - goodwill,B45110,Goodwill-at Cost,-190774443,goodwill
+2026-08,ELIM-2026-08-34,AH,IntercoBalances,45,Intangible assets - goodwill,B45110,Goodwill-at Cost,31011958,goodwill
+2026-08,ELIM-2026-08-29,AC,MalawiPre2023Losses,54,Other receivables - Related parties,B55420,Due to/from Malawi,-89363498,due_from_to_related_parties
+2026-08,ELIM-2026-08-34,AH,IntercoBalances,54,Other receivables - Related parties,B55420,Due to/from Malawi,45428883.84,due_from_to_related_parties
+2026-08,ELIM-2026-08-34,AH,IntercoBalances,56,Other receivables - Related parties,B55490,DUE TO/FROM ZAMARA HOLDING CO.,-531985575.95,due_from_to_related_parties
+2026-08,ELIM-2026-08-34,AH,IntercoBalances,58,Other receivables - Related parties,B55570,Due to/from ZAAC,110786439.57,due_from_to_related_parties
+2026-08,ELIM-2026-08-34,AH,IntercoBalances,62,Other receivables - Related parties,6450/000,DUE TO/FRO ZAMARA MENA,-1985714.83,due_from_to_related_parties
+2026-08,ELIM-2026-08-29,AC,MalawiPre2023Losses,66,Trade and other payables,7500/000,Due to ZAAC Shareholders,89363498,trade_and_other_payables
+2026-08,ELIM-2026-08-32,AF,DRCOpeningBalance,66,Trade and other payables,7500/000,Due to ZAAC Shareholders,37281278,trade_and_other_payables
+2026-08,ELIM-2026-08-34,AH,IntercoBalances,144,Other receivables - Related parties,B65120,Due to/from Nigeria,-11847345.64,due_from_to_related_parties
+2026-08,ELIM-2026-08-34,AH,IntercoBalances,145,Other receivables - Related parties,B65130,Due from/to AFRIB Transactional,351197466.73,due_from_to_related_parties
+2026-08,ELIM-2026-08-34,AH,IntercoBalances,146,Other receivables - Related parties,6361/000,Due to/from Zamara Reinsurance,-76671282.53,due_from_to_related_parties
+2026-08,ELIM-2026-08-34,AH,IntercoBalances,148,Other receivables - Related parties,B65140,Dues to/from Rwanda,-1887782.58,due_from_to_related_parties
+2026-08,ELIM-2026-08-34,AH,IntercoBalances,154,Other receivables - Related parties,B65260,DUE FROM TANZANIA,-12599430.12,due_from_to_related_parties
+2026-08,ELIM-2026-08-34,AH,IntercoBalances,161,Other receivables - Related parties,B70130,Due to/from Dubai,-11170606.1,due_from_to_related_parties
+2026-08,ELIM-2026-08-34,AH,IntercoBalances,165,Other receivables - Related parties,B70160,DUE TO /From DRC,-9572570.7,due_from_to_related_parties
+2026-08,ELIM-2026-08-34,AH,IntercoBalances,166,Other receivables - Related parties,B70180,Due to/from C & P/AFFS,84946128.47,due_from_to_related_parties
+2026-08,ELIM-2026-08-17,Q,InvestInMalawi,183,Trade and other payables,B70281,Other Provisions,-6938816,trade_and_other_payables
+2026-08,ELIM-2026-08-20,T,ZAACGroup,183,Trade and other payables,B70281,Other Provisions,-1066476,trade_and_other_payables
+2026-08,ELIM-2026-08-22,V,InvestInDRC,183,Trade and other payables,B70281,Other Provisions,56801484,trade_and_other_payables
+2026-08,ELIM-2026-08-33,AG,IntercoTransactions,213,Income Statement-Revenue,1080/000,Other Income,21363737.2,other_income
+2026-08,ELIM-2026-08-33,AG,IntercoTransactions,244,Income Statement-Expenses,3510/200,Management expenses,-21363737.2,management_expense
+2026-09,ELIM-2026-09-16,P,BusinessCombination,7,Share capital,B10120,Ord.Share Capital,55000000,share_capital
+2026-09,ELIM-2026-09-17,Q,InvestInMalawi,7,Share capital,B10120,Ord.Share Capital,826845.16,share_capital
+2026-09,ELIM-2026-09-19,S,InvestInNigeria,7,Share capital,B10120,Ord.Share Capital,5865016.33,share_capital
+2026-09,ELIM-2026-09-20,T,ZAACGroup,7,Share capital,B10120,Ord.Share Capital,78828038.37,share_capital
+2026-09,ELIM-2026-09-21,U,InvestInZATL,7,Share capital,B10120,Ord.Share Capital,16018444.87,share_capital
+2026-09,ELIM-2026-09-22,V,InvestInDRC,7,Share capital,B10120,Ord.Share Capital,17422835,share_capital
+2026-09,ELIM-2026-09-23,W,InvestInZAMRE,7,Share capital,B10120,Ord.Share Capital,5000000,share_capital
+2026-09,ELIM-2026-09-24,X,InvestInRwandaNigeria2025,7,Share capital,B10120,Ord.Share Capital,28746119.56,share_capital
+2026-09,ELIM-2026-09-25,Y,InvestInMENA,7,Share capital,B10120,Ord.Share Capital,30829536,share_capital
+2026-09,ELIM-2026-09-27,AA,TranslationReserve,7,Share capital,B10120,Ord.Share Capital,35656632.14,share_capital
+2026-09,ELIM-2026-09-17,Q,InvestInMalawi,8,Translation reserve,7610/000,Funds Awaiting Capitalisation,2436164.52,translation_reserve
+2026-09,ELIM-2026-09-17,Q,InvestInMalawi,9,Translation reserve,7630/000,Share Premium,26134212.6,translation_reserve
+2026-09,ELIM-2026-09-16,P,BusinessCombination,10,Retained earnings,B16110,Distr.Reser-RetainedInc,708476597.86,retained_earnings
+2026-09,ELIM-2026-09-17,Q,InvestInMalawi,10,Retained earnings,B16110,Distr.Reser-RetainedInc,62920066,retained_earnings
+2026-09,ELIM-2026-09-18,R,MalawiShareholderLoan,10,Retained earnings,B16110,Distr.Reser-RetainedInc,-95353169,retained_earnings
+2026-09,ELIM-2026-09-20,T,ZAACGroup,10,Retained earnings,B16110,Distr.Reser-RetainedInc,-90677614,retained_earnings
+2026-09,ELIM-2026-09-26,Z,CurrencyTransProfit,10,Retained earnings,B16110,Distr.Reser-RetainedInc,507655.86,retained_earnings
+2026-09,ELIM-2026-09-30,AD,GoodwillAmortisation,10,Retained earnings,B16110,Distr.Reser-RetainedInc,200774443,retained_earnings
+2026-09,ELIM-2026-09-32,AF,DRCOpeningBalance,10,Retained earnings,B16110,Distr.Reser-RetainedInc,-37281278,retained_earnings
+2026-09,ELIM-2026-09-16,P,BusinessCombination,11,Translation reserve,7620/000,Revaluation Reserve,3360000,translation_reserve
+2026-09,ELIM-2026-09-17,Q,InvestInMalawi,12,Translation reserve,xxxx,Translation reserve,15845768.73,translation_reserve
+2026-09,ELIM-2026-09-18,R,MalawiShareholderLoan,12,Translation reserve,xxxx,Translation reserve,91064526,translation_reserve
+2026-09,ELIM-2026-09-19,S,InvestInNigeria,12,Translation reserve,xxxx,Translation reserve,11926587.67,translation_reserve
+2026-09,ELIM-2026-09-20,T,ZAACGroup,12,Translation reserve,xxxx,Translation reserve,-45727344.56,translation_reserve
+2026-09,ELIM-2026-09-21,U,InvestInZATL,12,Translation reserve,xxxx,Translation reserve,-16018444.87,translation_reserve
+2026-09,ELIM-2026-09-22,V,InvestInDRC,12,Translation reserve,xxxx,Translation reserve,3596799,translation_reserve
+2026-09,ELIM-2026-09-23,W,InvestInZAMRE,12,Translation reserve,xxxx,Translation reserve,-5000000,translation_reserve
+2026-09,ELIM-2026-09-25,Y,InvestInMENA,12,Translation reserve,xxxx,Translation reserve,6891095,translation_reserve
+2026-09,ELIM-2026-09-26,Z,CurrencyTransProfit,12,Translation reserve,xxxx,Translation reserve,-507655.86,translation_reserve
+2026-09,ELIM-2026-09-27,AA,TranslationReserve,12,Translation reserve,xxxx,Translation reserve,-56670625.02,translation_reserve
+2026-09,ELIM-2026-09-28,AB,RelocationOfReserves,12,Translation reserve,xxxx,Translation reserve,1469253,translation_reserve
+2026-09,ELIM-2026-09-34,AH,IntercoBalances,12,Translation reserve,xxxx,Translation reserve,18431519.32,translation_reserve
+2026-09,ELIM-2026-09-17,Q,InvestInMalawi,13,Non-controlling interests,XXX,Non controlling interest,-28523553,non_controlling_interests
+2026-09,ELIM-2026-09-25,Y,InvestInMENA,13,Non-controlling interests,XXX,Non controlling interest,6452909,non_controlling_interests
+2026-09,ELIM-2026-09-27,AA,TranslationReserve,13,Non-controlling interests,XXX,Non controlling interest,24996433.9,non_controlling_interests
+2026-09,ELIM-2026-09-28,AB,RelocationOfReserves,13,Non-controlling interests,XXX,Non controlling interest,-1469253,non_controlling_interests
+2026-09,ELIM-2026-09-16,P,BusinessCombination,36,Investment in subsidiary,B40110,Investment in subsidiary - RWANDA,-1003333508,investment_in_subsidiary
+2026-09,ELIM-2026-09-17,Q,InvestInMalawi,36,Investment in subsidiary,B40110,Investment in subsidiary - RWANDA,-24439616,investment_in_subsidiary
+2026-09,ELIM-2026-09-18,R,MalawiShareholderLoan,36,Investment in subsidiary,B40110,Investment in subsidiary - RWANDA,-85074864,investment_in_subsidiary
+2026-09,ELIM-2026-09-19,S,InvestInNigeria,36,Investment in subsidiary,B40110,Investment in subsidiary - RWANDA,-17791604,investment_in_subsidiary
+2026-09,ELIM-2026-09-20,T,ZAACGroup,36,Investment in subsidiary,B40110,Investment in subsidiary - RWANDA,-36808446.81,investment_in_subsidiary
+2026-09,ELIM-2026-09-22,V,InvestInDRC,36,Investment in subsidiary,B40110,Investment in subsidiary - RWANDA,-77821118,investment_in_subsidiary
+2026-09,ELIM-2026-09-24,X,InvestInRwandaNigeria2025,36,Investment in subsidiary,B40110,Investment in subsidiary - RWANDA,-28746120,investment_in_subsidiary
+2026-09,ELIM-2026-09-25,Y,InvestInMENA,36,Investment in subsidiary,B40110,Investment in subsidiary - RWANDA,-44173540,investment_in_subsidiary
+2026-09,ELIM-2026-09-27,AA,TranslationReserve,36,Investment in subsidiary,B40110,Investment in subsidiary - RWANDA,-3982441.02,investment_in_subsidiary
+2026-09,ELIM-2026-09-16,P,BusinessCombination,45,Intangible assets - goodwill,B45110,Goodwill-at Cost,236496910,goodwill
+2026-09,ELIM-2026-09-17,Q,InvestInMalawi,45,Intangible assets - goodwill,B45110,Goodwill-at Cost,-48261063,goodwill
+2026-09,ELIM-2026-09-18,R,MalawiShareholderLoan,45,Intangible assets - goodwill,B45110,Goodwill-at Cost,89363497,goodwill
+2026-09,ELIM-2026-09-20,T,ZAACGroup,45,Intangible assets - goodwill,B45110,Goodwill-at Cost,95451843,goodwill
+2026-09,ELIM-2026-09-30,AD,GoodwillAmortisation,45,Intangible assets - goodwill,B45110,Goodwill-at Cost,-200774443,goodwill
+2026-09,ELIM-2026-09-34,AH,IntercoBalances,45,Intangible assets - goodwill,B45110,Goodwill-at Cost,31011958,goodwill
+2026-09,ELIM-2026-09-29,AC,MalawiPre2023Losses,54,Other receivables - Related parties,B55420,Due to/from Malawi,-89363498,due_from_to_related_parties
+2026-09,ELIM-2026-09-34,AH,IntercoBalances,54,Other receivables - Related parties,B55420,Due to/from Malawi,45428883.84,due_from_to_related_parties
+2026-09,ELIM-2026-09-34,AH,IntercoBalances,56,Other receivables - Related parties,B55490,DUE TO/FROM ZAMARA HOLDING CO.,-530882829.68,due_from_to_related_parties
+2026-09,ELIM-2026-09-34,AH,IntercoBalances,58,Other receivables - Related parties,B55570,Due to/from ZAAC,135219016.16,due_from_to_related_parties
+2026-09,ELIM-2026-09-34,AH,IntercoBalances,62,Other receivables - Related parties,6450/000,DUE TO/FRO ZAMARA MENA,-1985714.83,due_from_to_related_parties
+2026-09,ELIM-2026-09-29,AC,MalawiPre2023Losses,66,Trade and other payables,7500/000,Due to ZAAC Shareholders,89363498,trade_and_other_payables
+2026-09,ELIM-2026-09-32,AF,DRCOpeningBalance,66,Trade and other payables,7500/000,Due to ZAAC Shareholders,37281278,trade_and_other_payables
+2026-09,ELIM-2026-09-34,AH,IntercoBalances,146,Other receivables - Related parties,B65120,Due to/from Nigeria,-11847345.64,due_from_to_related_parties
+2026-09,ELIM-2026-09-34,AH,IntercoBalances,147,Other receivables - Related parties,B65130,Due from/to AFRIB Transactional,349951254.22,due_from_to_related_parties
+2026-09,ELIM-2026-09-34,AH,IntercoBalances,148,Other receivables - Related parties,6361/000,Due to/from Zamara Reinsurance,-90864895.59,due_from_to_related_parties
+2026-09,ELIM-2026-09-34,AH,IntercoBalances,150,Other receivables - Related parties,B65140,Dues to/from Rwanda,-1887782.58,due_from_to_related_parties
+2026-09,ELIM-2026-09-34,AH,IntercoBalances,156,Other receivables - Related parties,B65260,DUE FROM TANZANIA,837461,due_from_to_related_parties
+2026-09,ELIM-2026-09-34,AH,IntercoBalances,163,Other receivables - Related parties,B70130,Due to/from Dubai,-11170606.1,due_from_to_related_parties
+2026-09,ELIM-2026-09-34,AH,IntercoBalances,167,Other receivables - Related parties,B70160,DUE TO /From DRC,-9572570.7,due_from_to_related_parties
+2026-09,ELIM-2026-09-34,AH,IntercoBalances,168,Other receivables - Related parties,B70180,Due to/from C & P/AFFS,77331652.58,due_from_to_related_parties
+2026-09,ELIM-2026-09-17,Q,InvestInMalawi,185,Trade and other payables,B70281,Other Provisions,-6938816,trade_and_other_payables
+2026-09,ELIM-2026-09-20,T,ZAACGroup,185,Trade and other payables,B70281,Other Provisions,-1066476,trade_and_other_payables
+2026-09,ELIM-2026-09-22,V,InvestInDRC,185,Trade and other payables,B70281,Other Provisions,56801484,trade_and_other_payables
+2026-09,ELIM-2026-09-33,AG,IntercoTransactions,215,Income Statement-Revenue,1080/000,Other Income,24026963.22,other_income
+2026-09,ELIM-2026-09-33,AG,IntercoTransactions,246,Income Statement-Expenses,3510/200,Management expenses,-24026963.22,management_expense

@@ -26,6 +26,41 @@ vars:
   reporting_period: '2026-05'
   group_currency:   'KES'
 
+  # Where the trial balance comes from.
+  #
+  #   seed    the bronze gl_entry_* seeds (monthly movements, re-accumulated
+  #           downstream). The route everything was built and reconciled on.
+  #   intake  the intake schema, written by the tb_intake application
+  #           (year-to-date as the client states it). Closes the fiscal-year
+  #           gap, because the pack's own year-to-date resets at the boundary.
+  #
+  # Both routes were proven equivalent across all 99 entity-periods of
+  # 2026-01..2026-09: no account-period differs by as much as 0.05, and the
+  # difference is rounding the SEED route introduces by storing each movement
+  # pre-rounded. Flip with --vars 'tb_source: intake' to compare before
+  # changing the default here.
+  # Flipped to intake on 24 October 2026 (pt.27). The trial balance now comes
+  # from the intake schema, written by the tb_intake application, rather than
+  # from the bronze gl_entry_* seeds. Proven mart-by-mart against the seed
+  # route first: identical from 2026-03 onward, and the only movement is MENA
+  # Jan/Feb, where the seed route back-filled a missing KES column at the
+  # closing rate and this route applies the documented policy instead
+  # (closing for SFP, average for SCI). Set back to 'seed' to compare.
+  tb_source: 'intake'
+
+  # Where the account map comes from.
+  #
+  #   intake  the intake.account_map table, written by the tb_intake app's
+  #           Account map screen. The default since 28 October 2026: mapping an
+  #           account is a Finance action, not an engineering release.
+  #   seed    seeds/reference/account_map.csv, the historical snapshot, kept so
+  #           `--vars 'account_map_source: seed'` reproduces the pre-cutover
+  #           build exactly.
+  #
+  # Read through stg_account_map, so every downstream model is identical on
+  # both routes.
+  account_map_source: 'intake'
+
 # Model configurations
 models:
   zamara_finance:

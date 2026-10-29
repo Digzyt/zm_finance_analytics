@@ -1,53 +1,348 @@
 journal_id,period,journal_description,elimination_type,entity_scope,statement_line_code,statement_type,debit_kes,credit_kes,posted,notes
-ELIM-2026-04-16,2026-04,BusinessCombination,ELIM-INVEST,GROUP,goodwill,SFP,236496910.0,0,Y,ELIM-INVEST
-ELIM-2026-04-16,2026-04,BusinessCombination,ELIM-INVEST,GROUP,investment_in_subsidiary,SFP,0,1003333508.0,Y,ELIM-INVEST
-ELIM-2026-04-16,2026-04,BusinessCombination,ELIM-INVEST,GROUP,retained_earnings,SFP,708476597.86,0,Y,ELIM-INVEST
-ELIM-2026-04-16,2026-04,BusinessCombination,ELIM-INVEST,GROUP,share_capital,SFP,55000000.0,0,Y,ELIM-INVEST
-ELIM-2026-04-16,2026-04,BusinessCombination,ELIM-INVEST,GROUP,translation_reserve,SFP,3360000.0,0,Y,ELIM-INVEST
-ELIM-2026-04-17,2026-04,InvestInMalawi,ELIM-INVEST,MALAWI,goodwill,SFP,0,48261063.0,Y,ELIM-INVEST
-ELIM-2026-04-17,2026-04,InvestInMalawi,ELIM-INVEST,MALAWI,investment_in_subsidiary,SFP,0,24439615.0,Y,ELIM-INVEST
-ELIM-2026-04-17,2026-04,InvestInMalawi,ELIM-INVEST,MALAWI,non_controlling_interests,SFP,0,28523553.0,Y,ELIM-INVEST
-ELIM-2026-04-17,2026-04,InvestInMalawi,ELIM-INVEST,MALAWI,retained_earnings,SFP,62920066.0,0,Y,ELIM-INVEST
-ELIM-2026-04-17,2026-04,InvestInMalawi,ELIM-INVEST,MALAWI,share_capital,SFP,826845.15,0,Y,ELIM-INVEST
-ELIM-2026-04-17,2026-04,InvestInMalawi,ELIM-INVEST,MALAWI,trade_and_other_payables,SFP,0,6938816.0,Y,ELIM-INVEST
-ELIM-2026-04-17,2026-04,InvestInMalawi,ELIM-INVEST,MALAWI,translation_reserve,SFP,44416135.84,0,Y,ELIM-INVEST
-ELIM-2026-04-18,2026-04,MalawiShareholderLoan,ELIM-INTERCO,MALAWI,goodwill,SFP,89363497.0,0,Y,ELIM-INTERCO
-ELIM-2026-04-18,2026-04,MalawiShareholderLoan,ELIM-INTERCO,MALAWI,investment_in_subsidiary,SFP,0,85074864.0,Y,ELIM-INTERCO
-ELIM-2026-04-18,2026-04,MalawiShareholderLoan,ELIM-INTERCO,MALAWI,retained_earnings,SFP,0,95353159.0,Y,ELIM-INTERCO
-ELIM-2026-04-18,2026-04,MalawiShareholderLoan,ELIM-INTERCO,MALAWI,translation_reserve,SFP,91064526.0,0,Y,ELIM-INTERCO
-ELIM-2026-04-19,2026-04,InvestInNigeria,ELIM-INVEST,NIGERIA,investment_in_subsidiary,SFP,0,17791604.0,Y,ELIM-INVEST
-ELIM-2026-04-19,2026-04,InvestInNigeria,ELIM-INVEST,NIGERIA,share_capital,SFP,5865016.33,0,Y,ELIM-INVEST
-ELIM-2026-04-19,2026-04,InvestInNigeria,ELIM-INVEST,NIGERIA,translation_reserve,SFP,11926587.67,0,Y,ELIM-INVEST
-ELIM-2026-04-20,2026-04,ZAACGroup,ELIM-INVEST,ZAAC,goodwill,SFP,95451843.0,0,Y,ELIM-INVEST
-ELIM-2026-04-20,2026-04,ZAACGroup,ELIM-INVEST,ZAAC,investment_in_subsidiary,SFP,0,36808446.81,Y,ELIM-INVEST
-ELIM-2026-04-20,2026-04,ZAACGroup,ELIM-INVEST,ZAAC,retained_earnings,SFP,0,90677614.0,Y,ELIM-INVEST
-ELIM-2026-04-20,2026-04,ZAACGroup,ELIM-INVEST,ZAAC,share_capital,SFP,78828038.37,0,Y,ELIM-INVEST
-ELIM-2026-04-20,2026-04,ZAACGroup,ELIM-INVEST,ZAAC,trade_and_other_payables,SFP,0,1066476.0,Y,ELIM-INVEST
-ELIM-2026-04-20,2026-04,ZAACGroup,ELIM-INVEST,ZAAC,translation_reserve,SFP,0,45727344.56,Y,ELIM-INVEST
-ELIM-2026-04-21,2026-04,InvestInZATL,ELIM-INVEST,ZATL,share_capital,SFP,16018444.87,0,Y,ELIM-INVEST
-ELIM-2026-04-21,2026-04,InvestInZATL,ELIM-INVEST,ZATL,translation_reserve,SFP,0,16018444.87,Y,ELIM-INVEST
-ELIM-2026-04-22,2026-04,InvestInDRC,ELIM-INVEST,DRC,investment_in_subsidiary,SFP,0,77821118.0,Y,ELIM-INVEST
-ELIM-2026-04-22,2026-04,InvestInDRC,ELIM-INVEST,DRC,share_capital,SFP,74407985.64,0,Y,ELIM-INVEST
-ELIM-2026-04-22,2026-04,InvestInDRC,ELIM-INVEST,DRC,translation_reserve,SFP,3413132.36,0,Y,ELIM-INVEST
-ELIM-2026-04-23,2026-04,InvestInZAMRE,ELIM-INVEST,ZAMRE,share_capital,SFP,5000000.0,0,Y,ELIM-INVEST
-ELIM-2026-04-23,2026-04,InvestInZAMRE,ELIM-INVEST,ZAMRE,translation_reserve,SFP,0,5000000.0,Y,ELIM-INVEST
-ELIM-2026-04-24,2026-04,InvestInRwandaNigeria2025,ELIM-INVEST,RWANDA,investment_in_subsidiary,SFP,0,28746119.56,Y,ELIM-INVEST
-ELIM-2026-04-24,2026-04,InvestInRwandaNigeria2025,ELIM-INVEST,RWANDA,share_capital,SFP,28746119.56,0,Y,ELIM-INVEST
-ELIM-2026-04-25,2026-04,InvestInMENA,ELIM-INVEST,MENA,investment_in_subsidiary,SFP,0,38258740.0,Y,ELIM-INVEST
-ELIM-2026-04-25,2026-04,InvestInMENA,ELIM-INVEST,MENA,non_controlling_interests,SFP,64693.34,0,Y,ELIM-INVEST
-ELIM-2026-04-25,2026-04,InvestInMENA,ELIM-INVEST,MENA,share_capital,SFP,32376134.98,0,Y,ELIM-INVEST
-ELIM-2026-04-25,2026-04,InvestInMENA,ELIM-INVEST,MENA,translation_reserve,SFP,5817911.24,0,Y,ELIM-INVEST
-ELIM-2026-04-26,2026-04,CurrencyTransProfit,ADJ-FX,GROUP,retained_earnings,SFP,965416.6,0,Y,ADJ-FX
-ELIM-2026-04-26,2026-04,CurrencyTransProfit,ADJ-FX,GROUP,translation_reserve,SFP,0,965416.6,Y,ADJ-FX
-ELIM-2026-04-27,2026-04,TranslationReserve,ADJ-FX,GROUP,investment_in_subsidiary,SFP,0,3982441.02,Y,ADJ-FX
-ELIM-2026-04-27,2026-04,TranslationReserve,ADJ-FX,GROUP,non_controlling_interests,SFP,55447202.94,0,Y,ADJ-FX
-ELIM-2026-04-27,2026-04,TranslationReserve,ADJ-FX,GROUP,share_capital,SFP,0,33041028.21,Y,ADJ-FX
-ELIM-2026-04-27,2026-04,TranslationReserve,ADJ-FX,GROUP,translation_reserve,SFP,0,18423733.71,Y,ADJ-FX
-ELIM-2026-04-28,2026-04,RelocationOfReserves,ADJ-RESERVE,GROUP,non_controlling_interests,SFP,0,1469253.0,Y,ADJ-RESERVE
-ELIM-2026-04-28,2026-04,RelocationOfReserves,ADJ-RESERVE,GROUP,translation_reserve,SFP,1469253.0,0,Y,ADJ-RESERVE
-ELIM-2026-04-29,2026-04,MalawiPre2023Losses,ADJ-RESERVE,MALAWI,due_from_to_related_parties,SFP,0,89363498.0,Y,ADJ-RESERVE
-ELIM-2026-04-29,2026-04,MalawiPre2023Losses,ADJ-RESERVE,MALAWI,trade_and_other_payables,SFP,89363498.0,0,Y,ADJ-RESERVE
-ELIM-2026-04-30,2026-04,GoodwillAmortisation,ADJ-GOODWILL,GROUP,goodwill,SFP,0,150524210.0,Y,ADJ-GOODWILL
-ELIM-2026-04-30,2026-04,GoodwillAmortisation,ADJ-GOODWILL,GROUP,translation_reserve,SFP,150524210.0,0,Y,ADJ-GOODWILL
-ELIM-2026-04-32,2026-04,DRCOpeningBalance,ADJ-OTHER,DRC,retained_earnings,SFP,0,37281278.0,Y,ADJ-OTHER
-ELIM-2026-04-32,2026-04,DRCOpeningBalance,ADJ-OTHER,DRC,trade_and_other_payables,SFP,37281278.0,0,Y,ADJ-OTHER
+ELIM-2026-04-16,2026-04,BusinessCombination,ELIM-INVEST,GROUP,goodwill,SFP,236496910.00,0,Y,KES consolidated TB col P: ELIM-INVEST
+ELIM-2026-04-16,2026-04,BusinessCombination,ELIM-INVEST,GROUP,investment_in_subsidiary,SFP,0,1003333508.00,Y,KES consolidated TB col P: ELIM-INVEST
+ELIM-2026-04-16,2026-04,BusinessCombination,ELIM-INVEST,GROUP,retained_earnings,SFP,708476597.86,0,Y,KES consolidated TB col P: ELIM-INVEST
+ELIM-2026-04-16,2026-04,BusinessCombination,ELIM-INVEST,GROUP,share_capital,SFP,55000000.00,0,Y,KES consolidated TB col P: ELIM-INVEST
+ELIM-2026-04-16,2026-04,BusinessCombination,ELIM-INVEST,GROUP,translation_reserve,SFP,3360000.00,0,Y,KES consolidated TB col P: ELIM-INVEST
+ELIM-2026-04-17,2026-04,InvestInMalawi,ELIM-INVEST,MALAWI,goodwill,SFP,0,48261063.00,Y,KES consolidated TB col Q: ELIM-INVEST
+ELIM-2026-04-17,2026-04,InvestInMalawi,ELIM-INVEST,MALAWI,investment_in_subsidiary,SFP,0,24439615.00,Y,KES consolidated TB col Q: ELIM-INVEST
+ELIM-2026-04-17,2026-04,InvestInMalawi,ELIM-INVEST,MALAWI,non_controlling_interests,SFP,0,28523553.00,Y,KES consolidated TB col Q: ELIM-INVEST
+ELIM-2026-04-17,2026-04,InvestInMalawi,ELIM-INVEST,MALAWI,retained_earnings,SFP,62920066.00,0,Y,KES consolidated TB col Q: ELIM-INVEST
+ELIM-2026-04-17,2026-04,InvestInMalawi,ELIM-INVEST,MALAWI,share_capital,SFP,826845.15,0,Y,KES consolidated TB col Q: ELIM-INVEST
+ELIM-2026-04-17,2026-04,InvestInMalawi,ELIM-INVEST,MALAWI,trade_and_other_payables,SFP,0,6938816.00,Y,KES consolidated TB col Q: ELIM-INVEST
+ELIM-2026-04-17,2026-04,InvestInMalawi,ELIM-INVEST,MALAWI,translation_reserve,SFP,44416135.84,0,Y,KES consolidated TB col Q: ELIM-INVEST
+ELIM-2026-04-18,2026-04,MalawiShareholderLoan,ELIM-INTERCO,MALAWI,goodwill,SFP,89363497.00,0,Y,KES consolidated TB col R: ELIM-INTERCO
+ELIM-2026-04-18,2026-04,MalawiShareholderLoan,ELIM-INTERCO,MALAWI,investment_in_subsidiary,SFP,0,85074864.00,Y,KES consolidated TB col R: ELIM-INTERCO
+ELIM-2026-04-18,2026-04,MalawiShareholderLoan,ELIM-INTERCO,MALAWI,retained_earnings,SFP,0,95353159.00,Y,KES consolidated TB col R: ELIM-INTERCO
+ELIM-2026-04-18,2026-04,MalawiShareholderLoan,ELIM-INTERCO,MALAWI,translation_reserve,SFP,91064526.00,0,Y,KES consolidated TB col R: ELIM-INTERCO
+ELIM-2026-04-19,2026-04,InvestInNigeria,ELIM-INVEST,NIGERIA,investment_in_subsidiary,SFP,0,17791604.00,Y,KES consolidated TB col S: ELIM-INVEST
+ELIM-2026-04-19,2026-04,InvestInNigeria,ELIM-INVEST,NIGERIA,share_capital,SFP,5865016.33,0,Y,KES consolidated TB col S: ELIM-INVEST
+ELIM-2026-04-19,2026-04,InvestInNigeria,ELIM-INVEST,NIGERIA,translation_reserve,SFP,11926587.67,0,Y,KES consolidated TB col S: ELIM-INVEST
+ELIM-2026-04-20,2026-04,ZAACGroup,ELIM-INVEST,ZAAC,goodwill,SFP,95451843.00,0,Y,KES consolidated TB col T: ELIM-INVEST
+ELIM-2026-04-20,2026-04,ZAACGroup,ELIM-INVEST,ZAAC,investment_in_subsidiary,SFP,0,36808446.81,Y,KES consolidated TB col T: ELIM-INVEST
+ELIM-2026-04-20,2026-04,ZAACGroup,ELIM-INVEST,ZAAC,retained_earnings,SFP,0,90677614.00,Y,KES consolidated TB col T: ELIM-INVEST
+ELIM-2026-04-20,2026-04,ZAACGroup,ELIM-INVEST,ZAAC,share_capital,SFP,78828038.37,0,Y,KES consolidated TB col T: ELIM-INVEST
+ELIM-2026-04-20,2026-04,ZAACGroup,ELIM-INVEST,ZAAC,trade_and_other_payables,SFP,0,1066476.00,Y,KES consolidated TB col T: ELIM-INVEST
+ELIM-2026-04-20,2026-04,ZAACGroup,ELIM-INVEST,ZAAC,translation_reserve,SFP,0,45727344.56,Y,KES consolidated TB col T: ELIM-INVEST
+ELIM-2026-04-21,2026-04,InvestInZATL,ELIM-INVEST,ZATL,share_capital,SFP,16018444.87,0,Y,KES consolidated TB col U: ELIM-INVEST
+ELIM-2026-04-21,2026-04,InvestInZATL,ELIM-INVEST,ZATL,translation_reserve,SFP,0,16018444.87,Y,KES consolidated TB col U: ELIM-INVEST
+ELIM-2026-04-22,2026-04,InvestInDRC,ELIM-INVEST,DRC,investment_in_subsidiary,SFP,0,77821118.00,Y,KES consolidated TB col V: ELIM-INVEST
+ELIM-2026-04-22,2026-04,InvestInDRC,ELIM-INVEST,DRC,share_capital,SFP,74407985.64,0,Y,KES consolidated TB col V: ELIM-INVEST
+ELIM-2026-04-22,2026-04,InvestInDRC,ELIM-INVEST,DRC,translation_reserve,SFP,3413132.36,0,Y,KES consolidated TB col V: ELIM-INVEST
+ELIM-2026-04-23,2026-04,InvestInZAMRE,ELIM-INVEST,ZAMRE,share_capital,SFP,5000000.00,0,Y,KES consolidated TB col W: ELIM-INVEST
+ELIM-2026-04-23,2026-04,InvestInZAMRE,ELIM-INVEST,ZAMRE,translation_reserve,SFP,0,5000000.00,Y,KES consolidated TB col W: ELIM-INVEST
+ELIM-2026-04-24,2026-04,InvestInRwandaNigeria2025,ELIM-INVEST,RWANDA,investment_in_subsidiary,SFP,0,28746119.56,Y,KES consolidated TB col X: ELIM-INVEST
+ELIM-2026-04-24,2026-04,InvestInRwandaNigeria2025,ELIM-INVEST,RWANDA,share_capital,SFP,28746119.56,0,Y,KES consolidated TB col X: ELIM-INVEST
+ELIM-2026-04-25,2026-04,InvestInMENA,ELIM-INVEST,MENA,investment_in_subsidiary,SFP,0,38258740.00,Y,KES consolidated TB col Y: ELIM-INVEST
+ELIM-2026-04-25,2026-04,InvestInMENA,ELIM-INVEST,MENA,non_controlling_interests,SFP,64693.34,0,Y,KES consolidated TB col Y: ELIM-INVEST
+ELIM-2026-04-25,2026-04,InvestInMENA,ELIM-INVEST,MENA,share_capital,SFP,32376134.98,0,Y,KES consolidated TB col Y: ELIM-INVEST
+ELIM-2026-04-25,2026-04,InvestInMENA,ELIM-INVEST,MENA,translation_reserve,SFP,5817911.24,0,Y,KES consolidated TB col Y: ELIM-INVEST
+ELIM-2026-04-26,2026-04,CurrencyTransProfit,ADJ-FX,GROUP,retained_earnings,SFP,965416.60,0,Y,KES consolidated TB col Z: ADJ-FX
+ELIM-2026-04-26,2026-04,CurrencyTransProfit,ADJ-FX,GROUP,translation_reserve,SFP,0,965416.60,Y,KES consolidated TB col Z: ADJ-FX
+ELIM-2026-04-27,2026-04,TranslationReserve,ADJ-FX,GROUP,investment_in_subsidiary,SFP,0,3982441.02,Y,KES consolidated TB col AA: ADJ-FX
+ELIM-2026-04-27,2026-04,TranslationReserve,ADJ-FX,GROUP,non_controlling_interests,SFP,55447202.94,0,Y,KES consolidated TB col AA: ADJ-FX
+ELIM-2026-04-27,2026-04,TranslationReserve,ADJ-FX,GROUP,share_capital,SFP,0,33041028.21,Y,KES consolidated TB col AA: ADJ-FX
+ELIM-2026-04-27,2026-04,TranslationReserve,ADJ-FX,GROUP,translation_reserve,SFP,0,18423733.71,Y,KES consolidated TB col AA: ADJ-FX
+ELIM-2026-04-28,2026-04,RelocationOfReserves,ADJ-RESERVE,GROUP,non_controlling_interests,SFP,0,1469253.00,Y,KES consolidated TB col AB: ADJ-RESERVE
+ELIM-2026-04-28,2026-04,RelocationOfReserves,ADJ-RESERVE,GROUP,translation_reserve,SFP,1469253.00,0,Y,KES consolidated TB col AB: ADJ-RESERVE
+ELIM-2026-04-29,2026-04,MalawiPre2023Losses,ADJ-RESERVE,MALAWI,due_from_to_related_parties,SFP,0,89363498.00,Y,KES consolidated TB col AC: ADJ-RESERVE
+ELIM-2026-04-29,2026-04,MalawiPre2023Losses,ADJ-RESERVE,MALAWI,trade_and_other_payables,SFP,89363498.00,0,Y,KES consolidated TB col AC: ADJ-RESERVE
+ELIM-2026-04-30,2026-04,GoodwillAmortisation,ADJ-GOODWILL,GROUP,goodwill,SFP,0,150524210.00,Y,KES consolidated TB col AD: ADJ-GOODWILL
+ELIM-2026-04-30,2026-04,GoodwillAmortisation,ADJ-GOODWILL,GROUP,retained_earnings,SFP,150524210.00,0,Y,KES consolidated TB col AD: ADJ-GOODWILL
+ELIM-2026-04-32,2026-04,DRCOpeningBalance,ADJ-OTHER,DRC,retained_earnings,SFP,0,37281278.00,Y,KES consolidated TB col AF: ADJ-OTHER
+ELIM-2026-04-32,2026-04,DRCOpeningBalance,ADJ-OTHER,DRC,trade_and_other_payables,SFP,37281278.00,0,Y,KES consolidated TB col AF: ADJ-OTHER
+ELIM-2026-04-33,2026-04,IntercoTransactions,ELIM-INTERCO,GROUP,management_expense,SCI,0,8499768.23,Y,KES consolidated TB col AG: ELIM-INTERCO
+ELIM-2026-04-33,2026-04,IntercoTransactions,ELIM-INTERCO,GROUP,other_income,SCI,8499768.23,0,Y,KES consolidated TB col AG: ELIM-INTERCO
+ELIM-2026-04-34,2026-04,IntercoBalances,ELIM-INTERCO,GROUP,due_from_to_related_parties,SFP,0,8824001.13,Y,KES consolidated TB col AH: ELIM-INTERCO
+ELIM-2026-04-34,2026-04,IntercoBalances,ELIM-INTERCO,GROUP,goodwill,SFP,31011958.00,0,Y,KES consolidated TB col AH: ELIM-INTERCO
+ELIM-2026-04-34,2026-04,IntercoBalances,ELIM-INTERCO,GROUP,translation_reserve,SFP,0,22187956.87,Y,KES consolidated TB col AH: ELIM-INTERCO
+ELIM-2026-05-16,2026-05,BusinessCombination,ELIM-INVEST,GROUP,goodwill,SFP,236496910.00,0,Y,KES consolidated TB col P: ELIM-INVEST
+ELIM-2026-05-16,2026-05,BusinessCombination,ELIM-INVEST,GROUP,investment_in_subsidiary,SFP,0,1003333508.00,Y,KES consolidated TB col P: ELIM-INVEST
+ELIM-2026-05-16,2026-05,BusinessCombination,ELIM-INVEST,GROUP,retained_earnings,SFP,708476597.86,0,Y,KES consolidated TB col P: ELIM-INVEST
+ELIM-2026-05-16,2026-05,BusinessCombination,ELIM-INVEST,GROUP,share_capital,SFP,55000000.00,0,Y,KES consolidated TB col P: ELIM-INVEST
+ELIM-2026-05-16,2026-05,BusinessCombination,ELIM-INVEST,GROUP,translation_reserve,SFP,3360000.00,0,Y,KES consolidated TB col P: ELIM-INVEST
+ELIM-2026-05-17,2026-05,InvestInMalawi,ELIM-INVEST,MALAWI,goodwill,SFP,0,48261063.00,Y,KES consolidated TB col Q: ELIM-INVEST
+ELIM-2026-05-17,2026-05,InvestInMalawi,ELIM-INVEST,MALAWI,investment_in_subsidiary,SFP,0,24439615.00,Y,KES consolidated TB col Q: ELIM-INVEST
+ELIM-2026-05-17,2026-05,InvestInMalawi,ELIM-INVEST,MALAWI,non_controlling_interests,SFP,0,28523553.00,Y,KES consolidated TB col Q: ELIM-INVEST
+ELIM-2026-05-17,2026-05,InvestInMalawi,ELIM-INVEST,MALAWI,retained_earnings,SFP,62920066.00,0,Y,KES consolidated TB col Q: ELIM-INVEST
+ELIM-2026-05-17,2026-05,InvestInMalawi,ELIM-INVEST,MALAWI,share_capital,SFP,826845.15,0,Y,KES consolidated TB col Q: ELIM-INVEST
+ELIM-2026-05-17,2026-05,InvestInMalawi,ELIM-INVEST,MALAWI,trade_and_other_payables,SFP,0,6938816.00,Y,KES consolidated TB col Q: ELIM-INVEST
+ELIM-2026-05-17,2026-05,InvestInMalawi,ELIM-INVEST,MALAWI,translation_reserve,SFP,44416135.84,0,Y,KES consolidated TB col Q: ELIM-INVEST
+ELIM-2026-05-18,2026-05,MalawiShareholderLoan,ELIM-INTERCO,MALAWI,goodwill,SFP,89363497.00,0,Y,KES consolidated TB col R: ELIM-INTERCO
+ELIM-2026-05-18,2026-05,MalawiShareholderLoan,ELIM-INTERCO,MALAWI,investment_in_subsidiary,SFP,0,85074864.00,Y,KES consolidated TB col R: ELIM-INTERCO
+ELIM-2026-05-18,2026-05,MalawiShareholderLoan,ELIM-INTERCO,MALAWI,retained_earnings,SFP,0,95353159.00,Y,KES consolidated TB col R: ELIM-INTERCO
+ELIM-2026-05-18,2026-05,MalawiShareholderLoan,ELIM-INTERCO,MALAWI,translation_reserve,SFP,91064526.00,0,Y,KES consolidated TB col R: ELIM-INTERCO
+ELIM-2026-05-19,2026-05,InvestInNigeria,ELIM-INVEST,NIGERIA,investment_in_subsidiary,SFP,0,17791604.00,Y,KES consolidated TB col S: ELIM-INVEST
+ELIM-2026-05-19,2026-05,InvestInNigeria,ELIM-INVEST,NIGERIA,share_capital,SFP,5865016.33,0,Y,KES consolidated TB col S: ELIM-INVEST
+ELIM-2026-05-19,2026-05,InvestInNigeria,ELIM-INVEST,NIGERIA,translation_reserve,SFP,11926587.67,0,Y,KES consolidated TB col S: ELIM-INVEST
+ELIM-2026-05-20,2026-05,ZAACGroup,ELIM-INVEST,ZAAC,goodwill,SFP,95451843.00,0,Y,KES consolidated TB col T: ELIM-INVEST
+ELIM-2026-05-20,2026-05,ZAACGroup,ELIM-INVEST,ZAAC,investment_in_subsidiary,SFP,0,36808446.81,Y,KES consolidated TB col T: ELIM-INVEST
+ELIM-2026-05-20,2026-05,ZAACGroup,ELIM-INVEST,ZAAC,retained_earnings,SFP,0,90677614.00,Y,KES consolidated TB col T: ELIM-INVEST
+ELIM-2026-05-20,2026-05,ZAACGroup,ELIM-INVEST,ZAAC,share_capital,SFP,78828038.37,0,Y,KES consolidated TB col T: ELIM-INVEST
+ELIM-2026-05-20,2026-05,ZAACGroup,ELIM-INVEST,ZAAC,trade_and_other_payables,SFP,0,1066476.00,Y,KES consolidated TB col T: ELIM-INVEST
+ELIM-2026-05-20,2026-05,ZAACGroup,ELIM-INVEST,ZAAC,translation_reserve,SFP,0,45727344.56,Y,KES consolidated TB col T: ELIM-INVEST
+ELIM-2026-05-21,2026-05,InvestInZATL,ELIM-INVEST,ZATL,share_capital,SFP,16018444.87,0,Y,KES consolidated TB col U: ELIM-INVEST
+ELIM-2026-05-21,2026-05,InvestInZATL,ELIM-INVEST,ZATL,translation_reserve,SFP,0,16018444.87,Y,KES consolidated TB col U: ELIM-INVEST
+ELIM-2026-05-22,2026-05,InvestInDRC,ELIM-INVEST,DRC,investment_in_subsidiary,SFP,0,77821118.00,Y,KES consolidated TB col V: ELIM-INVEST
+ELIM-2026-05-22,2026-05,InvestInDRC,ELIM-INVEST,DRC,share_capital,SFP,17422835.00,0,Y,KES consolidated TB col V: ELIM-INVEST
+ELIM-2026-05-22,2026-05,InvestInDRC,ELIM-INVEST,DRC,trade_and_other_payables,SFP,56801484.00,0,Y,KES consolidated TB col V: ELIM-INVEST
+ELIM-2026-05-22,2026-05,InvestInDRC,ELIM-INVEST,DRC,translation_reserve,SFP,3596799.00,0,Y,KES consolidated TB col V: ELIM-INVEST
+ELIM-2026-05-23,2026-05,InvestInZAMRE,ELIM-INVEST,ZAMRE,share_capital,SFP,5000000.00,0,Y,KES consolidated TB col W: ELIM-INVEST
+ELIM-2026-05-23,2026-05,InvestInZAMRE,ELIM-INVEST,ZAMRE,translation_reserve,SFP,0,5000000.00,Y,KES consolidated TB col W: ELIM-INVEST
+ELIM-2026-05-24,2026-05,InvestInRwandaNigeria2025,ELIM-INVEST,RWANDA,investment_in_subsidiary,SFP,0,28746120.00,Y,KES consolidated TB col X: ELIM-INVEST
+ELIM-2026-05-24,2026-05,InvestInRwandaNigeria2025,ELIM-INVEST,RWANDA,share_capital,SFP,28746119.56,0,Y,KES consolidated TB col X: ELIM-INVEST
+ELIM-2026-05-25,2026-05,InvestInMENA,ELIM-INVEST,MENA,investment_in_subsidiary,SFP,0,38258740.00,Y,KES consolidated TB col Y: ELIM-INVEST
+ELIM-2026-05-25,2026-05,InvestInMENA,ELIM-INVEST,MENA,non_controlling_interests,SFP,6452909.00,0,Y,KES consolidated TB col Y: ELIM-INVEST
+ELIM-2026-05-25,2026-05,InvestInMENA,ELIM-INVEST,MENA,share_capital,SFP,24914736.00,0,Y,KES consolidated TB col Y: ELIM-INVEST
+ELIM-2026-05-25,2026-05,InvestInMENA,ELIM-INVEST,MENA,translation_reserve,SFP,6891095.00,0,Y,KES consolidated TB col Y: ELIM-INVEST
+ELIM-2026-05-26,2026-05,CurrencyTransProfit,ADJ-FX,GROUP,retained_earnings,SFP,95735.52,0,Y,KES consolidated TB col Z: ADJ-FX
+ELIM-2026-05-26,2026-05,CurrencyTransProfit,ADJ-FX,GROUP,translation_reserve,SFP,0,95735.52,Y,KES consolidated TB col Z: ADJ-FX
+ELIM-2026-05-27,2026-05,TranslationReserve,ADJ-FX,GROUP,investment_in_subsidiary,SFP,0,3982441.02,Y,KES consolidated TB col AA: ADJ-FX
+ELIM-2026-05-27,2026-05,TranslationReserve,ADJ-FX,GROUP,non_controlling_interests,SFP,15337693.92,0,Y,KES consolidated TB col AA: ADJ-FX
+ELIM-2026-05-27,2026-05,TranslationReserve,ADJ-FX,GROUP,share_capital,SFP,26872771.71,0,Y,KES consolidated TB col AA: ADJ-FX
+ELIM-2026-05-27,2026-05,TranslationReserve,ADJ-FX,GROUP,translation_reserve,SFP,0,38228024.61,Y,KES consolidated TB col AA: ADJ-FX
+ELIM-2026-05-28,2026-05,RelocationOfReserves,ADJ-RESERVE,GROUP,non_controlling_interests,SFP,0,1469253.00,Y,KES consolidated TB col AB: ADJ-RESERVE
+ELIM-2026-05-28,2026-05,RelocationOfReserves,ADJ-RESERVE,GROUP,translation_reserve,SFP,1469253.00,0,Y,KES consolidated TB col AB: ADJ-RESERVE
+ELIM-2026-05-29,2026-05,MalawiPre2023Losses,ADJ-RESERVE,MALAWI,due_from_to_related_parties,SFP,0,89363498.00,Y,KES consolidated TB col AC: ADJ-RESERVE
+ELIM-2026-05-29,2026-05,MalawiPre2023Losses,ADJ-RESERVE,MALAWI,trade_and_other_payables,SFP,89363498.00,0,Y,KES consolidated TB col AC: ADJ-RESERVE
+ELIM-2026-05-30,2026-05,GoodwillAmortisation,ADJ-GOODWILL,GROUP,goodwill,SFP,0,190774443.00,Y,KES consolidated TB col AD: ADJ-GOODWILL
+ELIM-2026-05-30,2026-05,GoodwillAmortisation,ADJ-GOODWILL,GROUP,retained_earnings,SFP,190774443.00,0,Y,KES consolidated TB col AD: ADJ-GOODWILL
+ELIM-2026-05-32,2026-05,DRCOpeningBalance,ADJ-OTHER,DRC,retained_earnings,SFP,0,37281278.00,Y,KES consolidated TB col AF: ADJ-OTHER
+ELIM-2026-05-32,2026-05,DRCOpeningBalance,ADJ-OTHER,DRC,trade_and_other_payables,SFP,37281278.00,0,Y,KES consolidated TB col AF: ADJ-OTHER
+ELIM-2026-05-33,2026-05,IntercoTransactions,ELIM-INTERCO,GROUP,management_expense,SCI,0,10577889.75,Y,KES consolidated TB col AG: ELIM-INTERCO
+ELIM-2026-05-33,2026-05,IntercoTransactions,ELIM-INTERCO,GROUP,other_income,SCI,10577889.75,0,Y,KES consolidated TB col AG: ELIM-INTERCO
+ELIM-2026-05-34,2026-05,IntercoBalances,ELIM-INTERCO,GROUP,due_from_to_related_parties,SFP,0,41120629.51,Y,KES consolidated TB col AH: ELIM-INTERCO
+ELIM-2026-05-34,2026-05,IntercoBalances,ELIM-INTERCO,GROUP,goodwill,SFP,31011958.00,0,Y,KES consolidated TB col AH: ELIM-INTERCO
+ELIM-2026-05-34,2026-05,IntercoBalances,ELIM-INTERCO,GROUP,translation_reserve,SFP,10108671.51,0,Y,KES consolidated TB col AH: ELIM-INTERCO
+ELIM-2026-06-16,2026-06,BusinessCombination,ELIM-INVEST,GROUP,goodwill,SFP,236496910.00,0,Y,KES consolidated TB col P: ELIM-INVEST
+ELIM-2026-06-16,2026-06,BusinessCombination,ELIM-INVEST,GROUP,investment_in_subsidiary,SFP,0,1003333508.00,Y,KES consolidated TB col P: ELIM-INVEST
+ELIM-2026-06-16,2026-06,BusinessCombination,ELIM-INVEST,GROUP,retained_earnings,SFP,708476597.86,0,Y,KES consolidated TB col P: ELIM-INVEST
+ELIM-2026-06-16,2026-06,BusinessCombination,ELIM-INVEST,GROUP,share_capital,SFP,55000000.00,0,Y,KES consolidated TB col P: ELIM-INVEST
+ELIM-2026-06-16,2026-06,BusinessCombination,ELIM-INVEST,GROUP,translation_reserve,SFP,3360000.00,0,Y,KES consolidated TB col P: ELIM-INVEST
+ELIM-2026-06-17,2026-06,InvestInMalawi,ELIM-INVEST,MALAWI,goodwill,SFP,0,48261063.00,Y,KES consolidated TB col Q: ELIM-INVEST
+ELIM-2026-06-17,2026-06,InvestInMalawi,ELIM-INVEST,MALAWI,investment_in_subsidiary,SFP,0,24439615.00,Y,KES consolidated TB col Q: ELIM-INVEST
+ELIM-2026-06-17,2026-06,InvestInMalawi,ELIM-INVEST,MALAWI,non_controlling_interests,SFP,0,28523553.00,Y,KES consolidated TB col Q: ELIM-INVEST
+ELIM-2026-06-17,2026-06,InvestInMalawi,ELIM-INVEST,MALAWI,retained_earnings,SFP,62920066.00,0,Y,KES consolidated TB col Q: ELIM-INVEST
+ELIM-2026-06-17,2026-06,InvestInMalawi,ELIM-INVEST,MALAWI,share_capital,SFP,826845.15,0,Y,KES consolidated TB col Q: ELIM-INVEST
+ELIM-2026-06-17,2026-06,InvestInMalawi,ELIM-INVEST,MALAWI,trade_and_other_payables,SFP,0,6938816.00,Y,KES consolidated TB col Q: ELIM-INVEST
+ELIM-2026-06-17,2026-06,InvestInMalawi,ELIM-INVEST,MALAWI,translation_reserve,SFP,44416135.84,0,Y,KES consolidated TB col Q: ELIM-INVEST
+ELIM-2026-06-18,2026-06,MalawiShareholderLoan,ELIM-INTERCO,MALAWI,goodwill,SFP,89363497.00,0,Y,KES consolidated TB col R: ELIM-INTERCO
+ELIM-2026-06-18,2026-06,MalawiShareholderLoan,ELIM-INTERCO,MALAWI,investment_in_subsidiary,SFP,0,85074864.00,Y,KES consolidated TB col R: ELIM-INTERCO
+ELIM-2026-06-18,2026-06,MalawiShareholderLoan,ELIM-INTERCO,MALAWI,retained_earnings,SFP,0,95353159.00,Y,KES consolidated TB col R: ELIM-INTERCO
+ELIM-2026-06-18,2026-06,MalawiShareholderLoan,ELIM-INTERCO,MALAWI,translation_reserve,SFP,91064526.00,0,Y,KES consolidated TB col R: ELIM-INTERCO
+ELIM-2026-06-19,2026-06,InvestInNigeria,ELIM-INVEST,NIGERIA,investment_in_subsidiary,SFP,0,17791604.00,Y,KES consolidated TB col S: ELIM-INVEST
+ELIM-2026-06-19,2026-06,InvestInNigeria,ELIM-INVEST,NIGERIA,share_capital,SFP,5865016.33,0,Y,KES consolidated TB col S: ELIM-INVEST
+ELIM-2026-06-19,2026-06,InvestInNigeria,ELIM-INVEST,NIGERIA,translation_reserve,SFP,11926587.67,0,Y,KES consolidated TB col S: ELIM-INVEST
+ELIM-2026-06-20,2026-06,ZAACGroup,ELIM-INVEST,ZAAC,goodwill,SFP,95451843.00,0,Y,KES consolidated TB col T: ELIM-INVEST
+ELIM-2026-06-20,2026-06,ZAACGroup,ELIM-INVEST,ZAAC,investment_in_subsidiary,SFP,0,36808446.81,Y,KES consolidated TB col T: ELIM-INVEST
+ELIM-2026-06-20,2026-06,ZAACGroup,ELIM-INVEST,ZAAC,retained_earnings,SFP,0,90677614.00,Y,KES consolidated TB col T: ELIM-INVEST
+ELIM-2026-06-20,2026-06,ZAACGroup,ELIM-INVEST,ZAAC,share_capital,SFP,78828038.37,0,Y,KES consolidated TB col T: ELIM-INVEST
+ELIM-2026-06-20,2026-06,ZAACGroup,ELIM-INVEST,ZAAC,trade_and_other_payables,SFP,0,1066476.00,Y,KES consolidated TB col T: ELIM-INVEST
+ELIM-2026-06-20,2026-06,ZAACGroup,ELIM-INVEST,ZAAC,translation_reserve,SFP,0,45727344.56,Y,KES consolidated TB col T: ELIM-INVEST
+ELIM-2026-06-21,2026-06,InvestInZATL,ELIM-INVEST,ZATL,share_capital,SFP,16018444.87,0,Y,KES consolidated TB col U: ELIM-INVEST
+ELIM-2026-06-21,2026-06,InvestInZATL,ELIM-INVEST,ZATL,translation_reserve,SFP,0,16018444.87,Y,KES consolidated TB col U: ELIM-INVEST
+ELIM-2026-06-22,2026-06,InvestInDRC,ELIM-INVEST,DRC,investment_in_subsidiary,SFP,0,77821118.00,Y,KES consolidated TB col V: ELIM-INVEST
+ELIM-2026-06-22,2026-06,InvestInDRC,ELIM-INVEST,DRC,share_capital,SFP,17422835.00,0,Y,KES consolidated TB col V: ELIM-INVEST
+ELIM-2026-06-22,2026-06,InvestInDRC,ELIM-INVEST,DRC,trade_and_other_payables,SFP,56801484.00,0,Y,KES consolidated TB col V: ELIM-INVEST
+ELIM-2026-06-22,2026-06,InvestInDRC,ELIM-INVEST,DRC,translation_reserve,SFP,3596799.00,0,Y,KES consolidated TB col V: ELIM-INVEST
+ELIM-2026-06-23,2026-06,InvestInZAMRE,ELIM-INVEST,ZAMRE,share_capital,SFP,5000000.00,0,Y,KES consolidated TB col W: ELIM-INVEST
+ELIM-2026-06-23,2026-06,InvestInZAMRE,ELIM-INVEST,ZAMRE,translation_reserve,SFP,0,5000000.00,Y,KES consolidated TB col W: ELIM-INVEST
+ELIM-2026-06-24,2026-06,InvestInRwandaNigeria2025,ELIM-INVEST,RWANDA,investment_in_subsidiary,SFP,0,28746120.00,Y,KES consolidated TB col X: ELIM-INVEST
+ELIM-2026-06-24,2026-06,InvestInRwandaNigeria2025,ELIM-INVEST,RWANDA,share_capital,SFP,28746119.56,0,Y,KES consolidated TB col X: ELIM-INVEST
+ELIM-2026-06-25,2026-06,InvestInMENA,ELIM-INVEST,MENA,investment_in_subsidiary,SFP,0,38258740.00,Y,KES consolidated TB col Y: ELIM-INVEST
+ELIM-2026-06-25,2026-06,InvestInMENA,ELIM-INVEST,MENA,non_controlling_interests,SFP,6452909.00,0,Y,KES consolidated TB col Y: ELIM-INVEST
+ELIM-2026-06-25,2026-06,InvestInMENA,ELIM-INVEST,MENA,share_capital,SFP,24914736.00,0,Y,KES consolidated TB col Y: ELIM-INVEST
+ELIM-2026-06-25,2026-06,InvestInMENA,ELIM-INVEST,MENA,translation_reserve,SFP,6891095.00,0,Y,KES consolidated TB col Y: ELIM-INVEST
+ELIM-2026-06-26,2026-06,CurrencyTransProfit,ADJ-FX,GROUP,retained_earnings,SFP,31814.44,0,Y,KES consolidated TB col Z: ADJ-FX
+ELIM-2026-06-26,2026-06,CurrencyTransProfit,ADJ-FX,GROUP,translation_reserve,SFP,0,31814.44,Y,KES consolidated TB col Z: ADJ-FX
+ELIM-2026-06-27,2026-06,TranslationReserve,ADJ-FX,GROUP,investment_in_subsidiary,SFP,0,3982441.02,Y,KES consolidated TB col AA: ADJ-FX
+ELIM-2026-06-27,2026-06,TranslationReserve,ADJ-FX,GROUP,non_controlling_interests,SFP,38444921.45,0,Y,KES consolidated TB col AA: ADJ-FX
+ELIM-2026-06-27,2026-06,TranslationReserve,ADJ-FX,GROUP,share_capital,SFP,26795946.31,0,Y,KES consolidated TB col AA: ADJ-FX
+ELIM-2026-06-27,2026-06,TranslationReserve,ADJ-FX,GROUP,translation_reserve,SFP,0,61258426.74,Y,KES consolidated TB col AA: ADJ-FX
+ELIM-2026-06-28,2026-06,RelocationOfReserves,ADJ-RESERVE,GROUP,non_controlling_interests,SFP,0,1469253.00,Y,KES consolidated TB col AB: ADJ-RESERVE
+ELIM-2026-06-28,2026-06,RelocationOfReserves,ADJ-RESERVE,GROUP,translation_reserve,SFP,1469253.00,0,Y,KES consolidated TB col AB: ADJ-RESERVE
+ELIM-2026-06-29,2026-06,MalawiPre2023Losses,ADJ-RESERVE,MALAWI,due_from_to_related_parties,SFP,0,89363498.00,Y,KES consolidated TB col AC: ADJ-RESERVE
+ELIM-2026-06-29,2026-06,MalawiPre2023Losses,ADJ-RESERVE,MALAWI,trade_and_other_payables,SFP,89363498.00,0,Y,KES consolidated TB col AC: ADJ-RESERVE
+ELIM-2026-06-30,2026-06,GoodwillAmortisation,ADJ-GOODWILL,GROUP,goodwill,SFP,0,190774443.00,Y,KES consolidated TB col AD: ADJ-GOODWILL
+ELIM-2026-06-30,2026-06,GoodwillAmortisation,ADJ-GOODWILL,GROUP,retained_earnings,SFP,190774443.00,0,Y,KES consolidated TB col AD: ADJ-GOODWILL
+ELIM-2026-06-32,2026-06,DRCOpeningBalance,ADJ-OTHER,DRC,retained_earnings,SFP,0,37281278.00,Y,KES consolidated TB col AF: ADJ-OTHER
+ELIM-2026-06-32,2026-06,DRCOpeningBalance,ADJ-OTHER,DRC,trade_and_other_payables,SFP,37281278.00,0,Y,KES consolidated TB col AF: ADJ-OTHER
+ELIM-2026-06-33,2026-06,IntercoTransactions,ELIM-INTERCO,GROUP,management_expense,SCI,0,16055015.45,Y,KES consolidated TB col AG: ELIM-INTERCO
+ELIM-2026-06-33,2026-06,IntercoTransactions,ELIM-INTERCO,GROUP,other_income,SCI,16055015.45,0,Y,KES consolidated TB col AG: ELIM-INTERCO
+ELIM-2026-06-34,2026-06,IntercoBalances,ELIM-INTERCO,GROUP,due_from_to_related_parties,SFP,0,57834479.14,Y,KES consolidated TB col AH: ELIM-INTERCO
+ELIM-2026-06-34,2026-06,IntercoBalances,ELIM-INTERCO,GROUP,goodwill,SFP,31011958.00,0,Y,KES consolidated TB col AH: ELIM-INTERCO
+ELIM-2026-06-34,2026-06,IntercoBalances,ELIM-INTERCO,GROUP,translation_reserve,SFP,26822521.14,0,Y,KES consolidated TB col AH: ELIM-INTERCO
+ELIM-2026-07-16,2026-07,BusinessCombination,ELIM-INVEST,GROUP,goodwill,SFP,236496910.00,0,Y,KES consolidated TB col P: ELIM-INVEST
+ELIM-2026-07-16,2026-07,BusinessCombination,ELIM-INVEST,GROUP,investment_in_subsidiary,SFP,0,1003333508.00,Y,KES consolidated TB col P: ELIM-INVEST
+ELIM-2026-07-16,2026-07,BusinessCombination,ELIM-INVEST,GROUP,retained_earnings,SFP,708476597.86,0,Y,KES consolidated TB col P: ELIM-INVEST
+ELIM-2026-07-16,2026-07,BusinessCombination,ELIM-INVEST,GROUP,share_capital,SFP,55000000.00,0,Y,KES consolidated TB col P: ELIM-INVEST
+ELIM-2026-07-16,2026-07,BusinessCombination,ELIM-INVEST,GROUP,translation_reserve,SFP,3360000.00,0,Y,KES consolidated TB col P: ELIM-INVEST
+ELIM-2026-07-17,2026-07,InvestInMalawi,ELIM-INVEST,MALAWI,goodwill,SFP,0,48261063.00,Y,KES consolidated TB col Q: ELIM-INVEST
+ELIM-2026-07-17,2026-07,InvestInMalawi,ELIM-INVEST,MALAWI,investment_in_subsidiary,SFP,0,24439615.00,Y,KES consolidated TB col Q: ELIM-INVEST
+ELIM-2026-07-17,2026-07,InvestInMalawi,ELIM-INVEST,MALAWI,non_controlling_interests,SFP,0,28523553.00,Y,KES consolidated TB col Q: ELIM-INVEST
+ELIM-2026-07-17,2026-07,InvestInMalawi,ELIM-INVEST,MALAWI,retained_earnings,SFP,62920066.00,0,Y,KES consolidated TB col Q: ELIM-INVEST
+ELIM-2026-07-17,2026-07,InvestInMalawi,ELIM-INVEST,MALAWI,share_capital,SFP,826845.15,0,Y,KES consolidated TB col Q: ELIM-INVEST
+ELIM-2026-07-17,2026-07,InvestInMalawi,ELIM-INVEST,MALAWI,trade_and_other_payables,SFP,0,6938816.00,Y,KES consolidated TB col Q: ELIM-INVEST
+ELIM-2026-07-17,2026-07,InvestInMalawi,ELIM-INVEST,MALAWI,translation_reserve,SFP,44416135.84,0,Y,KES consolidated TB col Q: ELIM-INVEST
+ELIM-2026-07-18,2026-07,MalawiShareholderLoan,ELIM-INTERCO,MALAWI,goodwill,SFP,89363497.00,0,Y,KES consolidated TB col R: ELIM-INTERCO
+ELIM-2026-07-18,2026-07,MalawiShareholderLoan,ELIM-INTERCO,MALAWI,investment_in_subsidiary,SFP,0,85074864.00,Y,KES consolidated TB col R: ELIM-INTERCO
+ELIM-2026-07-18,2026-07,MalawiShareholderLoan,ELIM-INTERCO,MALAWI,retained_earnings,SFP,0,95353159.00,Y,KES consolidated TB col R: ELIM-INTERCO
+ELIM-2026-07-18,2026-07,MalawiShareholderLoan,ELIM-INTERCO,MALAWI,translation_reserve,SFP,91064526.00,0,Y,KES consolidated TB col R: ELIM-INTERCO
+ELIM-2026-07-19,2026-07,InvestInNigeria,ELIM-INVEST,NIGERIA,investment_in_subsidiary,SFP,0,17791604.00,Y,KES consolidated TB col S: ELIM-INVEST
+ELIM-2026-07-19,2026-07,InvestInNigeria,ELIM-INVEST,NIGERIA,share_capital,SFP,5865016.33,0,Y,KES consolidated TB col S: ELIM-INVEST
+ELIM-2026-07-19,2026-07,InvestInNigeria,ELIM-INVEST,NIGERIA,translation_reserve,SFP,11926587.67,0,Y,KES consolidated TB col S: ELIM-INVEST
+ELIM-2026-07-20,2026-07,ZAACGroup,ELIM-INVEST,ZAAC,goodwill,SFP,95451843.00,0,Y,KES consolidated TB col T: ELIM-INVEST
+ELIM-2026-07-20,2026-07,ZAACGroup,ELIM-INVEST,ZAAC,investment_in_subsidiary,SFP,0,36808446.81,Y,KES consolidated TB col T: ELIM-INVEST
+ELIM-2026-07-20,2026-07,ZAACGroup,ELIM-INVEST,ZAAC,retained_earnings,SFP,0,90677614.00,Y,KES consolidated TB col T: ELIM-INVEST
+ELIM-2026-07-20,2026-07,ZAACGroup,ELIM-INVEST,ZAAC,share_capital,SFP,78828038.37,0,Y,KES consolidated TB col T: ELIM-INVEST
+ELIM-2026-07-20,2026-07,ZAACGroup,ELIM-INVEST,ZAAC,trade_and_other_payables,SFP,0,1066476.00,Y,KES consolidated TB col T: ELIM-INVEST
+ELIM-2026-07-20,2026-07,ZAACGroup,ELIM-INVEST,ZAAC,translation_reserve,SFP,0,45727344.56,Y,KES consolidated TB col T: ELIM-INVEST
+ELIM-2026-07-21,2026-07,InvestInZATL,ELIM-INVEST,ZATL,share_capital,SFP,16018444.87,0,Y,KES consolidated TB col U: ELIM-INVEST
+ELIM-2026-07-21,2026-07,InvestInZATL,ELIM-INVEST,ZATL,translation_reserve,SFP,0,16018444.87,Y,KES consolidated TB col U: ELIM-INVEST
+ELIM-2026-07-22,2026-07,InvestInDRC,ELIM-INVEST,DRC,investment_in_subsidiary,SFP,0,77821118.00,Y,KES consolidated TB col V: ELIM-INVEST
+ELIM-2026-07-22,2026-07,InvestInDRC,ELIM-INVEST,DRC,share_capital,SFP,17422835.00,0,Y,KES consolidated TB col V: ELIM-INVEST
+ELIM-2026-07-22,2026-07,InvestInDRC,ELIM-INVEST,DRC,trade_and_other_payables,SFP,56801484.00,0,Y,KES consolidated TB col V: ELIM-INVEST
+ELIM-2026-07-22,2026-07,InvestInDRC,ELIM-INVEST,DRC,translation_reserve,SFP,3596799.00,0,Y,KES consolidated TB col V: ELIM-INVEST
+ELIM-2026-07-23,2026-07,InvestInZAMRE,ELIM-INVEST,ZAMRE,share_capital,SFP,5000000.00,0,Y,KES consolidated TB col W: ELIM-INVEST
+ELIM-2026-07-23,2026-07,InvestInZAMRE,ELIM-INVEST,ZAMRE,translation_reserve,SFP,0,5000000.00,Y,KES consolidated TB col W: ELIM-INVEST
+ELIM-2026-07-24,2026-07,InvestInRwandaNigeria2025,ELIM-INVEST,RWANDA,investment_in_subsidiary,SFP,0,28746120.00,Y,KES consolidated TB col X: ELIM-INVEST
+ELIM-2026-07-24,2026-07,InvestInRwandaNigeria2025,ELIM-INVEST,RWANDA,share_capital,SFP,28746119.56,0,Y,KES consolidated TB col X: ELIM-INVEST
+ELIM-2026-07-25,2026-07,InvestInMENA,ELIM-INVEST,MENA,investment_in_subsidiary,SFP,0,44173540.00,Y,KES consolidated TB col Y: ELIM-INVEST
+ELIM-2026-07-25,2026-07,InvestInMENA,ELIM-INVEST,MENA,non_controlling_interests,SFP,6452909.00,0,Y,KES consolidated TB col Y: ELIM-INVEST
+ELIM-2026-07-25,2026-07,InvestInMENA,ELIM-INVEST,MENA,share_capital,SFP,30829536.00,0,Y,KES consolidated TB col Y: ELIM-INVEST
+ELIM-2026-07-25,2026-07,InvestInMENA,ELIM-INVEST,MENA,translation_reserve,SFP,6891095.00,0,Y,KES consolidated TB col Y: ELIM-INVEST
+ELIM-2026-07-26,2026-07,CurrencyTransProfit,ADJ-FX,GROUP,retained_earnings,SFP,207186.90,0,Y,KES consolidated TB col Z: ADJ-FX
+ELIM-2026-07-26,2026-07,CurrencyTransProfit,ADJ-FX,GROUP,translation_reserve,SFP,0,207186.90,Y,KES consolidated TB col Z: ADJ-FX
+ELIM-2026-07-27,2026-07,TranslationReserve,ADJ-FX,GROUP,investment_in_subsidiary,SFP,0,3982441.02,Y,KES consolidated TB col AA: ADJ-FX
+ELIM-2026-07-27,2026-07,TranslationReserve,ADJ-FX,GROUP,non_controlling_interests,SFP,28029530.16,0,Y,KES consolidated TB col AA: ADJ-FX
+ELIM-2026-07-27,2026-07,TranslationReserve,ADJ-FX,GROUP,share_capital,SFP,35257663.52,0,Y,KES consolidated TB col AA: ADJ-FX
+ELIM-2026-07-27,2026-07,TranslationReserve,ADJ-FX,GROUP,translation_reserve,SFP,0,59304752.65,Y,KES consolidated TB col AA: ADJ-FX
+ELIM-2026-07-28,2026-07,RelocationOfReserves,ADJ-RESERVE,GROUP,non_controlling_interests,SFP,0,1469253.00,Y,KES consolidated TB col AB: ADJ-RESERVE
+ELIM-2026-07-28,2026-07,RelocationOfReserves,ADJ-RESERVE,GROUP,translation_reserve,SFP,1469253.00,0,Y,KES consolidated TB col AB: ADJ-RESERVE
+ELIM-2026-07-29,2026-07,MalawiPre2023Losses,ADJ-RESERVE,MALAWI,due_from_to_related_parties,SFP,0,89363498.00,Y,KES consolidated TB col AC: ADJ-RESERVE
+ELIM-2026-07-29,2026-07,MalawiPre2023Losses,ADJ-RESERVE,MALAWI,trade_and_other_payables,SFP,89363498.00,0,Y,KES consolidated TB col AC: ADJ-RESERVE
+ELIM-2026-07-30,2026-07,GoodwillAmortisation,ADJ-GOODWILL,GROUP,goodwill,SFP,0,190774443.00,Y,KES consolidated TB col AD: ADJ-GOODWILL
+ELIM-2026-07-30,2026-07,GoodwillAmortisation,ADJ-GOODWILL,GROUP,retained_earnings,SFP,190774443.00,0,Y,KES consolidated TB col AD: ADJ-GOODWILL
+ELIM-2026-07-32,2026-07,DRCOpeningBalance,ADJ-OTHER,DRC,retained_earnings,SFP,0,37281278.00,Y,KES consolidated TB col AF: ADJ-OTHER
+ELIM-2026-07-32,2026-07,DRCOpeningBalance,ADJ-OTHER,DRC,trade_and_other_payables,SFP,37281278.00,0,Y,KES consolidated TB col AF: ADJ-OTHER
+ELIM-2026-07-33,2026-07,IntercoTransactions,ELIM-INTERCO,GROUP,management_expense,SCI,0,18709744.26,Y,KES consolidated TB col AG: ELIM-INTERCO
+ELIM-2026-07-33,2026-07,IntercoTransactions,ELIM-INTERCO,GROUP,other_income,SCI,18709744.26,0,Y,KES consolidated TB col AG: ELIM-INTERCO
+ELIM-2026-07-34,2026-07,IntercoBalances,ELIM-INTERCO,GROUP,due_from_to_related_parties,SFP,0,63809076.04,Y,KES consolidated TB col AH: ELIM-INTERCO
+ELIM-2026-07-34,2026-07,IntercoBalances,ELIM-INTERCO,GROUP,goodwill,SFP,31011958.00,0,Y,KES consolidated TB col AH: ELIM-INTERCO
+ELIM-2026-07-34,2026-07,IntercoBalances,ELIM-INTERCO,GROUP,translation_reserve,SFP,32797118.04,0,Y,KES consolidated TB col AH: ELIM-INTERCO
+ELIM-2026-08-16,2026-08,BusinessCombination,ELIM-INVEST,GROUP,goodwill,SFP,236496910.00,0,Y,KES consolidated TB col P: ELIM-INVEST
+ELIM-2026-08-16,2026-08,BusinessCombination,ELIM-INVEST,GROUP,investment_in_subsidiary,SFP,0,1003333508.00,Y,KES consolidated TB col P: ELIM-INVEST
+ELIM-2026-08-16,2026-08,BusinessCombination,ELIM-INVEST,GROUP,retained_earnings,SFP,708476597.86,0,Y,KES consolidated TB col P: ELIM-INVEST
+ELIM-2026-08-16,2026-08,BusinessCombination,ELIM-INVEST,GROUP,share_capital,SFP,55000000.00,0,Y,KES consolidated TB col P: ELIM-INVEST
+ELIM-2026-08-16,2026-08,BusinessCombination,ELIM-INVEST,GROUP,translation_reserve,SFP,3360000.00,0,Y,KES consolidated TB col P: ELIM-INVEST
+ELIM-2026-08-17,2026-08,InvestInMalawi,ELIM-INVEST,MALAWI,goodwill,SFP,0,48261063.00,Y,KES consolidated TB col Q: ELIM-INVEST
+ELIM-2026-08-17,2026-08,InvestInMalawi,ELIM-INVEST,MALAWI,investment_in_subsidiary,SFP,0,24439615.00,Y,KES consolidated TB col Q: ELIM-INVEST
+ELIM-2026-08-17,2026-08,InvestInMalawi,ELIM-INVEST,MALAWI,non_controlling_interests,SFP,0,28523553.00,Y,KES consolidated TB col Q: ELIM-INVEST
+ELIM-2026-08-17,2026-08,InvestInMalawi,ELIM-INVEST,MALAWI,retained_earnings,SFP,62920066.00,0,Y,KES consolidated TB col Q: ELIM-INVEST
+ELIM-2026-08-17,2026-08,InvestInMalawi,ELIM-INVEST,MALAWI,share_capital,SFP,826845.15,0,Y,KES consolidated TB col Q: ELIM-INVEST
+ELIM-2026-08-17,2026-08,InvestInMalawi,ELIM-INVEST,MALAWI,trade_and_other_payables,SFP,0,6938816.00,Y,KES consolidated TB col Q: ELIM-INVEST
+ELIM-2026-08-17,2026-08,InvestInMalawi,ELIM-INVEST,MALAWI,translation_reserve,SFP,44416135.84,0,Y,KES consolidated TB col Q: ELIM-INVEST
+ELIM-2026-08-18,2026-08,MalawiShareholderLoan,ELIM-INTERCO,MALAWI,goodwill,SFP,89363497.00,0,Y,KES consolidated TB col R: ELIM-INTERCO
+ELIM-2026-08-18,2026-08,MalawiShareholderLoan,ELIM-INTERCO,MALAWI,investment_in_subsidiary,SFP,0,85074864.00,Y,KES consolidated TB col R: ELIM-INTERCO
+ELIM-2026-08-18,2026-08,MalawiShareholderLoan,ELIM-INTERCO,MALAWI,retained_earnings,SFP,0,95353159.00,Y,KES consolidated TB col R: ELIM-INTERCO
+ELIM-2026-08-18,2026-08,MalawiShareholderLoan,ELIM-INTERCO,MALAWI,translation_reserve,SFP,91064526.00,0,Y,KES consolidated TB col R: ELIM-INTERCO
+ELIM-2026-08-19,2026-08,InvestInNigeria,ELIM-INVEST,NIGERIA,investment_in_subsidiary,SFP,0,17791604.00,Y,KES consolidated TB col S: ELIM-INVEST
+ELIM-2026-08-19,2026-08,InvestInNigeria,ELIM-INVEST,NIGERIA,share_capital,SFP,5865016.33,0,Y,KES consolidated TB col S: ELIM-INVEST
+ELIM-2026-08-19,2026-08,InvestInNigeria,ELIM-INVEST,NIGERIA,translation_reserve,SFP,11926587.67,0,Y,KES consolidated TB col S: ELIM-INVEST
+ELIM-2026-08-20,2026-08,ZAACGroup,ELIM-INVEST,ZAAC,goodwill,SFP,95451843.00,0,Y,KES consolidated TB col T: ELIM-INVEST
+ELIM-2026-08-20,2026-08,ZAACGroup,ELIM-INVEST,ZAAC,investment_in_subsidiary,SFP,0,36808446.81,Y,KES consolidated TB col T: ELIM-INVEST
+ELIM-2026-08-20,2026-08,ZAACGroup,ELIM-INVEST,ZAAC,retained_earnings,SFP,0,90677614.00,Y,KES consolidated TB col T: ELIM-INVEST
+ELIM-2026-08-20,2026-08,ZAACGroup,ELIM-INVEST,ZAAC,share_capital,SFP,78828038.37,0,Y,KES consolidated TB col T: ELIM-INVEST
+ELIM-2026-08-20,2026-08,ZAACGroup,ELIM-INVEST,ZAAC,trade_and_other_payables,SFP,0,1066476.00,Y,KES consolidated TB col T: ELIM-INVEST
+ELIM-2026-08-20,2026-08,ZAACGroup,ELIM-INVEST,ZAAC,translation_reserve,SFP,0,45727344.56,Y,KES consolidated TB col T: ELIM-INVEST
+ELIM-2026-08-21,2026-08,InvestInZATL,ELIM-INVEST,ZATL,share_capital,SFP,16018444.87,0,Y,KES consolidated TB col U: ELIM-INVEST
+ELIM-2026-08-21,2026-08,InvestInZATL,ELIM-INVEST,ZATL,translation_reserve,SFP,0,16018444.87,Y,KES consolidated TB col U: ELIM-INVEST
+ELIM-2026-08-22,2026-08,InvestInDRC,ELIM-INVEST,DRC,investment_in_subsidiary,SFP,0,77821118.00,Y,KES consolidated TB col V: ELIM-INVEST
+ELIM-2026-08-22,2026-08,InvestInDRC,ELIM-INVEST,DRC,share_capital,SFP,17422835.00,0,Y,KES consolidated TB col V: ELIM-INVEST
+ELIM-2026-08-22,2026-08,InvestInDRC,ELIM-INVEST,DRC,trade_and_other_payables,SFP,56801484.00,0,Y,KES consolidated TB col V: ELIM-INVEST
+ELIM-2026-08-22,2026-08,InvestInDRC,ELIM-INVEST,DRC,translation_reserve,SFP,3596799.00,0,Y,KES consolidated TB col V: ELIM-INVEST
+ELIM-2026-08-23,2026-08,InvestInZAMRE,ELIM-INVEST,ZAMRE,share_capital,SFP,5000000.00,0,Y,KES consolidated TB col W: ELIM-INVEST
+ELIM-2026-08-23,2026-08,InvestInZAMRE,ELIM-INVEST,ZAMRE,translation_reserve,SFP,0,5000000.00,Y,KES consolidated TB col W: ELIM-INVEST
+ELIM-2026-08-24,2026-08,InvestInRwandaNigeria2025,ELIM-INVEST,RWANDA,investment_in_subsidiary,SFP,0,28746120.00,Y,KES consolidated TB col X: ELIM-INVEST
+ELIM-2026-08-24,2026-08,InvestInRwandaNigeria2025,ELIM-INVEST,RWANDA,share_capital,SFP,28746119.56,0,Y,KES consolidated TB col X: ELIM-INVEST
+ELIM-2026-08-25,2026-08,InvestInMENA,ELIM-INVEST,MENA,investment_in_subsidiary,SFP,0,44173540.00,Y,KES consolidated TB col Y: ELIM-INVEST
+ELIM-2026-08-25,2026-08,InvestInMENA,ELIM-INVEST,MENA,non_controlling_interests,SFP,6452909.00,0,Y,KES consolidated TB col Y: ELIM-INVEST
+ELIM-2026-08-25,2026-08,InvestInMENA,ELIM-INVEST,MENA,share_capital,SFP,30829536.00,0,Y,KES consolidated TB col Y: ELIM-INVEST
+ELIM-2026-08-25,2026-08,InvestInMENA,ELIM-INVEST,MENA,translation_reserve,SFP,6891095.00,0,Y,KES consolidated TB col Y: ELIM-INVEST
+ELIM-2026-08-26,2026-08,CurrencyTransProfit,ADJ-FX,GROUP,retained_earnings,SFP,178053.57,0,Y,KES consolidated TB col Z: ADJ-FX
+ELIM-2026-08-26,2026-08,CurrencyTransProfit,ADJ-FX,GROUP,translation_reserve,SFP,0,178053.57,Y,KES consolidated TB col Z: ADJ-FX
+ELIM-2026-08-27,2026-08,TranslationReserve,ADJ-FX,GROUP,investment_in_subsidiary,SFP,0,3982441.02,Y,KES consolidated TB col AA: ADJ-FX
+ELIM-2026-08-27,2026-08,TranslationReserve,ADJ-FX,GROUP,non_controlling_interests,SFP,26761221.23,0,Y,KES consolidated TB col AA: ADJ-FX
+ELIM-2026-08-27,2026-08,TranslationReserve,ADJ-FX,GROUP,share_capital,SFP,35084111.60,0,Y,KES consolidated TB col AA: ADJ-FX
+ELIM-2026-08-27,2026-08,TranslationReserve,ADJ-FX,GROUP,translation_reserve,SFP,0,57862891.81,Y,KES consolidated TB col AA: ADJ-FX
+ELIM-2026-08-28,2026-08,RelocationOfReserves,ADJ-RESERVE,GROUP,non_controlling_interests,SFP,0,1469253.00,Y,KES consolidated TB col AB: ADJ-RESERVE
+ELIM-2026-08-28,2026-08,RelocationOfReserves,ADJ-RESERVE,GROUP,translation_reserve,SFP,1469253.00,0,Y,KES consolidated TB col AB: ADJ-RESERVE
+ELIM-2026-08-29,2026-08,MalawiPre2023Losses,ADJ-RESERVE,MALAWI,due_from_to_related_parties,SFP,0,89363498.00,Y,KES consolidated TB col AC: ADJ-RESERVE
+ELIM-2026-08-29,2026-08,MalawiPre2023Losses,ADJ-RESERVE,MALAWI,trade_and_other_payables,SFP,89363498.00,0,Y,KES consolidated TB col AC: ADJ-RESERVE
+ELIM-2026-08-30,2026-08,GoodwillAmortisation,ADJ-GOODWILL,GROUP,goodwill,SFP,0,190774443.00,Y,KES consolidated TB col AD: ADJ-GOODWILL
+ELIM-2026-08-30,2026-08,GoodwillAmortisation,ADJ-GOODWILL,GROUP,retained_earnings,SFP,190774443.00,0,Y,KES consolidated TB col AD: ADJ-GOODWILL
+ELIM-2026-08-32,2026-08,DRCOpeningBalance,ADJ-OTHER,DRC,retained_earnings,SFP,0,37281278.00,Y,KES consolidated TB col AF: ADJ-OTHER
+ELIM-2026-08-32,2026-08,DRCOpeningBalance,ADJ-OTHER,DRC,trade_and_other_payables,SFP,37281278.00,0,Y,KES consolidated TB col AF: ADJ-OTHER
+ELIM-2026-08-33,2026-08,IntercoTransactions,ELIM-INTERCO,GROUP,management_expense,SCI,0,21363737.20,Y,KES consolidated TB col AG: ELIM-INTERCO
+ELIM-2026-08-33,2026-08,IntercoTransactions,ELIM-INTERCO,GROUP,other_income,SCI,21363737.20,0,Y,KES consolidated TB col AG: ELIM-INTERCO
+ELIM-2026-08-34,2026-08,IntercoBalances,ELIM-INTERCO,GROUP,due_from_to_related_parties,SFP,0,65361389.84,Y,KES consolidated TB col AH: ELIM-INTERCO
+ELIM-2026-08-34,2026-08,IntercoBalances,ELIM-INTERCO,GROUP,goodwill,SFP,31011958.00,0,Y,KES consolidated TB col AH: ELIM-INTERCO
+ELIM-2026-08-34,2026-08,IntercoBalances,ELIM-INTERCO,GROUP,translation_reserve,SFP,34349431.84,0,Y,KES consolidated TB col AH: ELIM-INTERCO
+ELIM-2026-09-16,2026-09,BusinessCombination,ELIM-INVEST,GROUP,goodwill,SFP,236496910.00,0,Y,KES consolidated TB col P: ELIM-INVEST
+ELIM-2026-09-16,2026-09,BusinessCombination,ELIM-INVEST,GROUP,investment_in_subsidiary,SFP,0,1003333508.00,Y,KES consolidated TB col P: ELIM-INVEST
+ELIM-2026-09-16,2026-09,BusinessCombination,ELIM-INVEST,GROUP,retained_earnings,SFP,708476597.86,0,Y,KES consolidated TB col P: ELIM-INVEST
+ELIM-2026-09-16,2026-09,BusinessCombination,ELIM-INVEST,GROUP,share_capital,SFP,55000000.00,0,Y,KES consolidated TB col P: ELIM-INVEST
+ELIM-2026-09-16,2026-09,BusinessCombination,ELIM-INVEST,GROUP,translation_reserve,SFP,3360000.00,0,Y,KES consolidated TB col P: ELIM-INVEST
+ELIM-2026-09-17,2026-09,InvestInMalawi,ELIM-INVEST,MALAWI,goodwill,SFP,0,48261063.00,Y,KES consolidated TB col Q: ELIM-INVEST
+ELIM-2026-09-17,2026-09,InvestInMalawi,ELIM-INVEST,MALAWI,investment_in_subsidiary,SFP,0,24439616.00,Y,KES consolidated TB col Q: ELIM-INVEST
+ELIM-2026-09-17,2026-09,InvestInMalawi,ELIM-INVEST,MALAWI,non_controlling_interests,SFP,0,28523553.00,Y,KES consolidated TB col Q: ELIM-INVEST
+ELIM-2026-09-17,2026-09,InvestInMalawi,ELIM-INVEST,MALAWI,retained_earnings,SFP,62920066.00,0,Y,KES consolidated TB col Q: ELIM-INVEST
+ELIM-2026-09-17,2026-09,InvestInMalawi,ELIM-INVEST,MALAWI,share_capital,SFP,826845.16,0,Y,KES consolidated TB col Q: ELIM-INVEST
+ELIM-2026-09-17,2026-09,InvestInMalawi,ELIM-INVEST,MALAWI,trade_and_other_payables,SFP,0,6938816.00,Y,KES consolidated TB col Q: ELIM-INVEST
+ELIM-2026-09-17,2026-09,InvestInMalawi,ELIM-INVEST,MALAWI,translation_reserve,SFP,44416145.84,0,Y,KES consolidated TB col Q: ELIM-INVEST
+ELIM-2026-09-18,2026-09,MalawiShareholderLoan,ELIM-INTERCO,MALAWI,goodwill,SFP,89363497.00,0,Y,KES consolidated TB col R: ELIM-INTERCO
+ELIM-2026-09-18,2026-09,MalawiShareholderLoan,ELIM-INTERCO,MALAWI,investment_in_subsidiary,SFP,0,85074864.00,Y,KES consolidated TB col R: ELIM-INTERCO
+ELIM-2026-09-18,2026-09,MalawiShareholderLoan,ELIM-INTERCO,MALAWI,retained_earnings,SFP,0,95353169.00,Y,KES consolidated TB col R: ELIM-INTERCO
+ELIM-2026-09-18,2026-09,MalawiShareholderLoan,ELIM-INTERCO,MALAWI,translation_reserve,SFP,91064526.00,0,Y,KES consolidated TB col R: ELIM-INTERCO
+ELIM-2026-09-19,2026-09,InvestInNigeria,ELIM-INVEST,NIGERIA,investment_in_subsidiary,SFP,0,17791604.00,Y,KES consolidated TB col S: ELIM-INVEST
+ELIM-2026-09-19,2026-09,InvestInNigeria,ELIM-INVEST,NIGERIA,share_capital,SFP,5865016.33,0,Y,KES consolidated TB col S: ELIM-INVEST
+ELIM-2026-09-19,2026-09,InvestInNigeria,ELIM-INVEST,NIGERIA,translation_reserve,SFP,11926587.67,0,Y,KES consolidated TB col S: ELIM-INVEST
+ELIM-2026-09-20,2026-09,ZAACGroup,ELIM-INVEST,ZAAC,goodwill,SFP,95451843.00,0,Y,KES consolidated TB col T: ELIM-INVEST
+ELIM-2026-09-20,2026-09,ZAACGroup,ELIM-INVEST,ZAAC,investment_in_subsidiary,SFP,0,36808446.81,Y,KES consolidated TB col T: ELIM-INVEST
+ELIM-2026-09-20,2026-09,ZAACGroup,ELIM-INVEST,ZAAC,retained_earnings,SFP,0,90677614.00,Y,KES consolidated TB col T: ELIM-INVEST
+ELIM-2026-09-20,2026-09,ZAACGroup,ELIM-INVEST,ZAAC,share_capital,SFP,78828038.37,0,Y,KES consolidated TB col T: ELIM-INVEST
+ELIM-2026-09-20,2026-09,ZAACGroup,ELIM-INVEST,ZAAC,trade_and_other_payables,SFP,0,1066476.00,Y,KES consolidated TB col T: ELIM-INVEST
+ELIM-2026-09-20,2026-09,ZAACGroup,ELIM-INVEST,ZAAC,translation_reserve,SFP,0,45727344.56,Y,KES consolidated TB col T: ELIM-INVEST
+ELIM-2026-09-21,2026-09,InvestInZATL,ELIM-INVEST,ZATL,share_capital,SFP,16018444.87,0,Y,KES consolidated TB col U: ELIM-INVEST
+ELIM-2026-09-21,2026-09,InvestInZATL,ELIM-INVEST,ZATL,translation_reserve,SFP,0,16018444.87,Y,KES consolidated TB col U: ELIM-INVEST
+ELIM-2026-09-22,2026-09,InvestInDRC,ELIM-INVEST,DRC,investment_in_subsidiary,SFP,0,77821118.00,Y,KES consolidated TB col V: ELIM-INVEST
+ELIM-2026-09-22,2026-09,InvestInDRC,ELIM-INVEST,DRC,share_capital,SFP,17422835.00,0,Y,KES consolidated TB col V: ELIM-INVEST
+ELIM-2026-09-22,2026-09,InvestInDRC,ELIM-INVEST,DRC,trade_and_other_payables,SFP,56801484.00,0,Y,KES consolidated TB col V: ELIM-INVEST
+ELIM-2026-09-22,2026-09,InvestInDRC,ELIM-INVEST,DRC,translation_reserve,SFP,3596799.00,0,Y,KES consolidated TB col V: ELIM-INVEST
+ELIM-2026-09-23,2026-09,InvestInZAMRE,ELIM-INVEST,ZAMRE,share_capital,SFP,5000000.00,0,Y,KES consolidated TB col W: ELIM-INVEST
+ELIM-2026-09-23,2026-09,InvestInZAMRE,ELIM-INVEST,ZAMRE,translation_reserve,SFP,0,5000000.00,Y,KES consolidated TB col W: ELIM-INVEST
+ELIM-2026-09-24,2026-09,InvestInRwandaNigeria2025,ELIM-INVEST,RWANDA,investment_in_subsidiary,SFP,0,28746120.00,Y,KES consolidated TB col X: ELIM-INVEST
+ELIM-2026-09-24,2026-09,InvestInRwandaNigeria2025,ELIM-INVEST,RWANDA,share_capital,SFP,28746119.56,0,Y,KES consolidated TB col X: ELIM-INVEST
+ELIM-2026-09-25,2026-09,InvestInMENA,ELIM-INVEST,MENA,investment_in_subsidiary,SFP,0,44173540.00,Y,KES consolidated TB col Y: ELIM-INVEST
+ELIM-2026-09-25,2026-09,InvestInMENA,ELIM-INVEST,MENA,non_controlling_interests,SFP,6452909.00,0,Y,KES consolidated TB col Y: ELIM-INVEST
+ELIM-2026-09-25,2026-09,InvestInMENA,ELIM-INVEST,MENA,share_capital,SFP,30829536.00,0,Y,KES consolidated TB col Y: ELIM-INVEST
+ELIM-2026-09-25,2026-09,InvestInMENA,ELIM-INVEST,MENA,translation_reserve,SFP,6891095.00,0,Y,KES consolidated TB col Y: ELIM-INVEST
+ELIM-2026-09-26,2026-09,CurrencyTransProfit,ADJ-FX,GROUP,retained_earnings,SFP,507655.86,0,Y,KES consolidated TB col Z: ADJ-FX
+ELIM-2026-09-26,2026-09,CurrencyTransProfit,ADJ-FX,GROUP,translation_reserve,SFP,0,507655.86,Y,KES consolidated TB col Z: ADJ-FX
+ELIM-2026-09-27,2026-09,TranslationReserve,ADJ-FX,GROUP,investment_in_subsidiary,SFP,0,3982441.02,Y,KES consolidated TB col AA: ADJ-FX
+ELIM-2026-09-27,2026-09,TranslationReserve,ADJ-FX,GROUP,non_controlling_interests,SFP,24996433.90,0,Y,KES consolidated TB col AA: ADJ-FX
+ELIM-2026-09-27,2026-09,TranslationReserve,ADJ-FX,GROUP,share_capital,SFP,35656632.14,0,Y,KES consolidated TB col AA: ADJ-FX
+ELIM-2026-09-27,2026-09,TranslationReserve,ADJ-FX,GROUP,translation_reserve,SFP,0,56670625.02,Y,KES consolidated TB col AA: ADJ-FX
+ELIM-2026-09-28,2026-09,RelocationOfReserves,ADJ-RESERVE,GROUP,non_controlling_interests,SFP,0,1469253.00,Y,KES consolidated TB col AB: ADJ-RESERVE
+ELIM-2026-09-28,2026-09,RelocationOfReserves,ADJ-RESERVE,GROUP,translation_reserve,SFP,1469253.00,0,Y,KES consolidated TB col AB: ADJ-RESERVE
+ELIM-2026-09-29,2026-09,MalawiPre2023Losses,ADJ-RESERVE,MALAWI,due_from_to_related_parties,SFP,0,89363498.00,Y,KES consolidated TB col AC: ADJ-RESERVE
+ELIM-2026-09-29,2026-09,MalawiPre2023Losses,ADJ-RESERVE,MALAWI,trade_and_other_payables,SFP,89363498.00,0,Y,KES consolidated TB col AC: ADJ-RESERVE
+ELIM-2026-09-30,2026-09,GoodwillAmortisation,ADJ-GOODWILL,GROUP,goodwill,SFP,0,200774443.00,Y,KES consolidated TB col AD: ADJ-GOODWILL
+ELIM-2026-09-30,2026-09,GoodwillAmortisation,ADJ-GOODWILL,GROUP,retained_earnings,SFP,200774443.00,0,Y,KES consolidated TB col AD: ADJ-GOODWILL
+ELIM-2026-09-32,2026-09,DRCOpeningBalance,ADJ-OTHER,DRC,retained_earnings,SFP,0,37281278.00,Y,KES consolidated TB col AF: ADJ-OTHER
+ELIM-2026-09-32,2026-09,DRCOpeningBalance,ADJ-OTHER,DRC,trade_and_other_payables,SFP,37281278.00,0,Y,KES consolidated TB col AF: ADJ-OTHER
+ELIM-2026-09-33,2026-09,IntercoTransactions,ELIM-INTERCO,GROUP,management_expense,SCI,0,24026963.22,Y,KES consolidated TB col AG: ELIM-INTERCO
+ELIM-2026-09-33,2026-09,IntercoTransactions,ELIM-INTERCO,GROUP,other_income,SCI,24026963.22,0,Y,KES consolidated TB col AG: ELIM-INTERCO
+ELIM-2026-09-34,2026-09,IntercoBalances,ELIM-INTERCO,GROUP,due_from_to_related_parties,SFP,0,49443477.32,Y,KES consolidated TB col AH: ELIM-INTERCO
+ELIM-2026-09-34,2026-09,IntercoBalances,ELIM-INTERCO,GROUP,goodwill,SFP,31011958.00,0,Y,KES consolidated TB col AH: ELIM-INTERCO
+ELIM-2026-09-34,2026-09,IntercoBalances,ELIM-INTERCO,GROUP,translation_reserve,SFP,18431519.32,0,Y,KES consolidated TB col AH: ELIM-INTERCO

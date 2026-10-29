@@ -12,7 +12,7 @@ with m as (
         statement_line_code,
         cast(effective_from as date) as valid_from,
         cast(effective_to   as date) as valid_to
-    from {{ ref('account_map') }}
+    from {{ ref('stg_account_map') }}
 )
 
 select

@@ -1,0 +1,216 @@
+{
+ "prepared": "23 October 2026",
+ "covers": "Exceptions raised by the ingest, plus what the intake app would have said on arrival. It does not cover the SCI/SFP reconciliation: dbt seed --full-refresh && dbt build has not been run since July, so no mart or recon figure here is a September position.",
+ "passed": [
+  [
+   "Pack ties to seed",
+   "All 99 entity-periods (January to September) reconcile at individual account level, max difference 0.00. See Pack Reconciliation."
+  ],
+  [
+   "Prior months unchanged",
+   "Every January to August seed is a byte-for-byte prefix of its new version. Nothing earlier moved: 18 seed files appended, none rewritten."
+  ],
+  [
+   "Layout unchanged",
+   "All 11 entity tabs present, the Rates tab present, every column heading recognised (H1-H5, H8, H9 pass). No heading drift."
+  ],
+  [
+   "Footing",
+   "All 11 entities foot to nil in September. See TB Footing."
+  ],
+  [
+   "Period",
+   "The pack's own tab titles agree it is September (H8)."
+  ]
+ ],
+ "todo": [
+  "Classify and map the two new ZHL balances - Due to Amethis (-1,009,593,995.30) and ZAMARA Fixed Income Fund (568,654,364.05). Without them ZHL's SFP is 440,939,631.25 short (SEP-01).",
+  "Settle the ZHL dividend income of 200,000,000: how much is intra-group, and whether it gets its own statement line as the client's SCI shows (SEP-02).",
+  "Map the remaining unmapped accounts with a balance - 35 of the 42 trace to the client's own SCI/SFP line through the formula chain (Scripts/out/unmapped_trace_2026-09.csv); KES 71.5m absolute outside the ZHL pair, of which MENA 38.8m (SEP-05 to SEP-07).",
+  "Have Finance confirm the April-September eliminations now extracted from the pack, and take over submission on T04 (SEP-03).",
+  "Run Scripts/extract_accruals.py and extend Scripts/extract_budget.py to July-September (SEP-10, SEP-11).",
+  "Run dbt seed --full-refresh && dbt build, then Scripts/compare_dbt_to_client.py."
+ ],
+ "items": [
+  {
+   "id": "SEP-01",
+   "severity": "Critical",
+   "control": "C-20",
+   "status": "Open",
+   "entity": "ZHL",
+   "exception": "Two new ZHL balance-sheet accounts arrive with blank account codes and no account_map row: 'Due to Amethis' -1,009,593,995.30 (ZHL-DUETOAMETHIS) and 'ZAMARA Fixed Iincome Fund' 568,654,364.05 (ZHL-ZAMARAFIXEDIINCOME). ZHL's TB foots, so they are the two sides of a real transaction, but neither reaches SFP: ZHL's SFP will be 440,939,631.25 short once rebuilt. Whether Amethis is a related party, and whether the payable is borrowings or another liability, has not been established from the trial balance. UPDATE 24 Oct (formula-chain trace): the client's own SFP Detailed does carry both - 'Due to Amethis' on Trade and other payables, the Fixed Income Fund on Deposits (category Cash and cash equivalents) - so the chain gives a mapping. Whether a KES 1.0bn balance due to Amethis belongs in trade payables rather than borrowings or related parties is still a presentation question for Finance.",
+   "value": 1009593995.3,
+   "action": "Map per the client's chain (trade_and_other_payables / deposits) so ZHL's SFP balances, and ask Finance to confirm the Amethis classification. Ask the client to carry codes for both lines in the pack.",
+   "owner": "Finance + Qivolabs"
+  },
+  {
+   "id": "SEP-02",
+   "severity": "Critical",
+   "control": "C-11",
+   "status": "Open",
+   "entity": "ZHL / Group",
+   "exception": "ZHL 'Dividend Income' 200,000,000 (1450/000) is mapped to other_income, but the client's own ZHL SCI shows it as a separate 'Dividend Income' line, which extract_client_statements.py has no statement-line code for. Expect the recon to show ZHL other_income out by 200m in August and September. If any of it is from subsidiaries it is intra-group and inflates group income unless eliminated; only 36.0m is visible as declared by ZAAC. Carried from pt.25. UPDATE 24 Oct: none of the client's 18 elimination columns, in any month April-September, eliminates a dividend - so if any of the 200m is intra-group, the client's own consolidated figures carry it too.",
+   "value": 200000000,
+   "action": "Finance to confirm the intra-group vs external split. Decide whether to add a dividend_income statement line (a taxonomy change) or alias the client label to other_income in the extractor.",
+   "owner": "Finance"
+  },
+  {
+   "id": "SEP-03",
+   "severity": "Medium",
+   "control": "C-11",
+   "status": "Open",
+   "entity": "Group",
+   "exception": "UPDATED 24 Oct - eliminations now extracted from the pack for April to September (Scripts/extract_eliminations.py): 108 journals, 347 rows, one per client column on KES consolidated TB (P to AH), as-at balances per month since fct_consolidated_tb joins eliminations on the exact period. Investment in subsidiaries cancelled: 1,316.3m April-June, 1,322.2m from July. April re-extracted too: it reproduces the old seed exactly except (a) goodwill amortisation's offset now goes to retained earnings as the client categorises it (was translation reserve, 150,524,210), and (b) two journals the old seed never had - intercompany transactions (management fees, 8.5m April to 24.0m September YTD) and intercompany balances. Open points: this reads Finance's journals off the pack as an interim, as for FX, so Finance still needs to own them on T04; and September's two Malawi journals do not net to nil in the client's own columns (+9.00 investment, -10.00 shareholder loan - figures re-keyed with a 10-shilling difference), alongside the recurring sub-shilling ones (EXC-449). Not plugged.",
+   "action": "Finance to confirm the extracted journals and take over monthly submission on T04; correct the September Malawi keying.",
+   "owner": "Finance",
+   "value": null
+  },
+  {
+   "id": "SEP-04",
+   "severity": "High",
+   "control": "C-04",
+   "status": "Open",
+   "entity": "ZHL, C&P, RWANDA, NIGERIA",
+   "exception": "Six rows carry a blank account code with no prior seed match, so the intake app would have refused this pack (H7, four entities). The reseed loaded them under synthetic codes: ZHL Due to Amethis, ZHL Fixed Income Fund, C&P IAC Fees (-3,060,483.83), C&P Trav. Air Fares (166,600.00), Nigeria Bad Debts Recovered (-3,423,497.30 NGN), Rwanda Muganga Sacco Acc (100,000 RWF). The two C&P rows match ZAAC's I10047 and I25181 by description; pinning them in code_overrides is the alternative to a synthetic code and has not been decided.",
+   "action": "Client to put the codes in the pack (T01 checklist). Decide synthetic vs pinned for the two C&P rows before they are mapped.",
+   "owner": "Finance + Qivolabs"
+  },
+  {
+   "id": "SEP-05",
+   "severity": "High",
+   "control": "C-20",
+   "status": "Open",
+   "entity": "Group",
+   "exception": "11 accounts appear for the first time in September, all unmapped and all carrying a balance: 9 coded or synthetic plus 2 MENA. 1,582,467,306.09 absolute KES, of which 1,578,248,359.35 is the ZHL pair in SEP-01; the other nine total 4,218,946.74.",
+   "value": 1582467306.09,
+   "action": "Add account_map rows. Detail on the 'New Accounts' tab.",
+   "owner": "Qivolabs + Finance"
+  },
+  {
+   "id": "SEP-06",
+   "severity": "High",
+   "control": "C-20",
+   "status": "Open",
+   "entity": "Group",
+   "exception": "82 accounts are unmapped in total as at September, 42 carrying a balance, 1,649,748,574.97 absolute KES. Outside the ZHL pair the backlog is 71,500,215.62: July cohort 25 accounts (29.8m), August cohort 8 accounts, all MENA (37.5m), September's other nine (4.2m), and 38 dormant January-June codes carrying 26.52 in total. Counted wider than pt.25's 53: this includes every account a pack has carried, so nil-balance plug lines and duplicate splits now appear; the value-bearing picture is unchanged.",
+   "value": 1649748574.97,
+   "action": "Clear the value-bearing backlog before September is reported. Detail on the 'Unmapped Summary' and 'Unmapped Accounts' tabs.",
+   "owner": "Qivolabs + Finance"
+  },
+  {
+   "id": "SEP-07",
+   "severity": "High",
+   "control": "C-20",
+   "status": "Open",
+   "entity": "MENA",
+   "exception": "MENA assessed for the first time (AUG-10 said it could not be, because MENA is keyed on description). Recomputing its MD5 description codes exactly as stg_mena_descriptive_tb does: 15 accounts unmapped, 11 with a balance, 38,828,886.72 absolute KES, net -21,790,146.06. Largest are the 'AJ-' partner current accounts first seen in August: AJ-LG (Dxb) -17.4m, AJ - AJMS 6.3m, AJ - AINS -6.2m, AJ-LG (Abu Dhabi) -4.0m, AJ - RETL -2.4m. These arrived after the June recon, which is why MENA-SFP still shows as tying. UPDATE 24 Oct: the client's SFP Detailed puts all five AJ- accounts on Non-controlling interests in both August and September. They are sub-accounts broken out of 'Abhishek Jajoo Current Account' in August (that account fell 773k AED as the five appeared, net -737k AED), and the parent and the Capital Account are already mapped to non_controlling_interests - so the chain follows existing precedent.",
+   "value": 38828886.72,
+   "action": "Map the MENA balances. Any renamed MENA account breaks its mapping outright, so check descriptions against the August map first.",
+   "owner": "Qivolabs + Finance"
+  },
+  {
+   "id": "SEP-08",
+   "severity": "Medium",
+   "control": "C-03",
+   "status": "Open",
+   "entity": "ZHL",
+   "exception": "ZHL 'Prof.Fees - Other' (4080/000.2, unmapped since July) fell from 32,633,694.30 YTD in July and August to 1,949,072.70 in September: a -30,684,621.60 month on an expense account. Most likely a reclassification, possibly connected to the new ZHL lines in SEP-01, but not established.",
+   "value": 30684621.6,
+   "action": "Finance to explain the September movement before the account is mapped.",
+   "owner": "Finance"
+  },
+  {
+   "id": "SEP-09",
+   "severity": "Medium",
+   "control": "C-03",
+   "status": "Open",
+   "entity": "ZARIB",
+   "exception": "Two ZARIB accounts present in August are absent from September (S2). 'Insurance- Other' carried 12,220,460.97 at August; in September the balance appears on 'Insurance-P.I.' (4040/000.2) at 10,978,177.50 instead. The client has flipped between these two rows before (June). Both map to insurance, so the statement line holds, but YTD insurance falls by 1,242,283.47: a negative month on an expense line. The other, 7030/001 JAMES OLUBAYI, was nil.",
+   "value": 1242283.47,
+   "action": "Finance to confirm the September insurance figure, and ask ZARIB to post insurance consistently to one account.",
+   "owner": "Finance"
+  },
+  {
+   "id": "SEP-10",
+   "severity": "High",
+   "control": "C-15",
+   "status": "Open",
+   "entity": "Group",
+   "exception": "The accrual overlay tb_accrual covers February to June only, now three months behind. The post-accrual figures the client reports are not reproduced for July-September. Carries AUG-05.",
+   "action": "Run Scripts/extract_accruals.py over the July, August and September packs.",
+   "owner": "Qivolabs"
+  },
+  {
+   "id": "SEP-11",
+   "severity": "Medium",
+   "control": "C-12",
+   "status": "Open",
+   "entity": "Group",
+   "exception": "budget (150 rows) and budget_subsidiary (830 rows) cover January to June. Budget and variance columns are blank for July-September. Carries AUG-06.",
+   "action": "Extend Scripts/extract_budget.py to July-September, or have Finance submit on T10.",
+   "owner": "Qivolabs"
+  },
+  {
+   "id": "SEP-12",
+   "severity": "Medium",
+   "control": "C-10",
+   "status": "Open",
+   "entity": "5 entities",
+   "exception": "tax_rate has no rows for February or July-September, so computed tax stops at June. UPDATE 24 Oct: Rwanda no longer needs a computed rate from July - Rwanda books a real 'Tax expense' account from July (RW-TAXEXPENSE), and the client's Rwanda SCI taxation equals it at the average rate to the cent in July, August and September. Map that account to taxation from 2026-07-01 instead; int_computed_tax fires only where a rate is seeded, so this cannot double-count. Carries AUG-07 for the remaining entities.",
+   "action": "Finance to confirm rates on T03 for C&P, Nigeria and ZATL only. Do not seed Rwanda rates from July.",
+   "owner": "Finance"
+  },
+  {
+   "id": "SEP-13",
+   "severity": "Medium",
+   "control": "C-24",
+   "status": "Open",
+   "entity": "NIGERIA",
+   "exception": "NEW. The pack's own 'KES consolidated TB' column for Nigeria sums to 449,261.21 over 88 rows instead of nil (S6). The client's consolidated view disagrees with itself here, independently of anything we compute.",
+   "value": 449261.21,
+   "action": "Finance to correct the Nigeria KES column in the consolidated workbook.",
+   "owner": "Finance"
+  },
+  {
+   "id": "SEP-14",
+   "severity": "Medium",
+   "control": "C-18",
+   "status": "Open",
+   "entity": "Group",
+   "exception": "Closing rates on the Rates tab are dated 2026-09-01, not the period end 2026-09-30 (S4), the same month-start pattern as August. Rates are still read off the pack rather than submitted on T02; across the packs, 871 of 4,785 rate references point at the wrong month. Carries AUG-09.",
+   "action": "Finance to confirm the closing-rate date convention, and move rate submission to T02.",
+   "owner": "Finance"
+  },
+  {
+   "id": "SEP-15",
+   "severity": "Medium",
+   "control": "C-04",
+   "status": "Open",
+   "entity": "Group",
+   "exception": "60 accounts carry a code-resolution judgement call (duplicate splits, pinned blank codes, synthetic codes, description aliases); 16 of them are still unmapped. Each is a point where a client change could silently re-route a balance. Carries AUG-08.",
+   "action": "Confirm on sheet 03 of the governance pack. Detail on the 'Code Resolution' tab.",
+   "owner": "Finance"
+  },
+  {
+   "id": "SEP-16",
+   "severity": "Closed",
+   "control": "C-04",
+   "status": "Closed",
+   "entity": "-",
+   "exception": "RESOLVED, PROCESS. The intake codebook (tb_intake/reference/account_codebook.csv) was last built on 4 September, before the August reseed. It therefore raised four false hard failures on the August pack and two on September (DRC duplicate descriptions, ZHL dividend lines, ZARIB/Nigeria blank codes the reseed had already resolved). Rebuilt after the August state (August then validates with zero hard failures) and again after the September write.",
+   "action": "Run python -m tb_intake.tools.build_codebook after every reseed.",
+   "owner": "-"
+  },
+  {
+   "id": "SEP-17",
+   "severity": "Low",
+   "control": "C-24",
+   "status": "Open",
+   "entity": "MENA",
+   "exception": "NEW. MENA 'Central bank of UAE' (-7,000 AED, KES -247,380), first seen in September, is on the MENA tab but is not picked up by KES consolidated TB, so the client's own MENA statements omit it. It is the only value-bearing unmapped account the client's statements genuinely do not carry, besides Rwanda's tax account (see SEP-12) and five sub-shilling dormant ZARIB/C&P codes.",
+   "value": 247380.0,
+   "action": "Ask Finance where it belongs and to add it to KES consolidated TB.",
+   "owner": "Finance"
+  }
+ ]
+}

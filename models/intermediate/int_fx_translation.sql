@@ -50,7 +50,12 @@ select
         when e.functional_ccy = '{{ var("group_currency") }}' then 1.0
         when s.statement_type = 'SFP' then fx_c.rate_to_kes
         when s.statement_type = 'SCI' then fx_a.rate_to_kes
-        else 1.0
+        -- Unmapped rows have no statement_type. They are filtered out downstream
+        -- by fct_trial_balance, so this branch does not reach a statement -- but
+        -- 1.0 here was the same latent defect fixed in rpt_subsidiary_tb, and a
+        -- fallback that silently means "do not translate" should not survive in
+        -- either model. Closing, for the reasons set out there.
+        else fx_c.rate_to_kes
     end                                                as fx_rate_applied,
 
     -- Prefer pre-supplied KES if present; otherwise compute
@@ -60,7 +65,7 @@ select
             when e.functional_ccy = '{{ var("group_currency") }}' then 1.0
             when s.statement_type = 'SFP' then fx_c.rate_to_kes
             when s.statement_type = 'SCI' then fx_a.rate_to_kes
-            else 1.0
+            else fx_c.rate_to_kes
         end
     )                                                  as amount_kes
 

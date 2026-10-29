@@ -43,11 +43,7 @@ models:
             - G_L_Account_No
           quote_columns: true
 
-  - name: stg_dimension_set_entry
-    description: "Per-entity Dimension Set Entry, used to resolve Dimension_Set_ID -> dimension code/value pairs."
 
-  - name: stg_dimension_value
-    description: "Per-entity Dimension Value master."
 
   - name: stg_mena_descriptive_tb
     description: >
@@ -66,9 +62,27 @@ models:
 
   - name: stg_tb_accrual
     description: >
-      The client's Accruals column, cross-joined onto the period spine like
-      stg_gl_entry so it accumulates the same way. Zero for the eight entities whose
-      tabs have no accrual column.
+      The client's accrual overlay, per account per period. Two routes, selected by
+      the tb_source var: on `intake` it is read straight off
+      intake.v_tb_snapshot_active, which already lands all five of the client's
+      columns; on `seed` it reads the hand-built tb_accrual.csv and accumulates
+      monthly movements over the period spine.
+
+      The figure is the RESIDUAL `netted - pre-accrual ledger`, not the client's
+      Accruals column, because they sometimes post an adjustment into the netted
+      column and leave the Accruals cell at zero. That makes bronze + overlay equal
+      the reported figure by construction.
+
+      The seed route is retained only for comparison. It was the primary source
+      until 28 Oct 2026, maintained by Scripts/extract_accruals.py against a month
+      list in Scripts/mapping/packlib.py that was separate from the reseed's own.
+      That list stopped at June while the TB ran to September, leaving the overlay
+      silently empty for three months -- an accrual nets to nil, so nothing failed.
+
+      `client_column` holds the client's own column heading on the seed route.
+      Intake does not land the heading, so that route reports which rule produced
+      the figure. Both are non-null wherever an accrual exists, which is what
+      rpt_subsidiary_tb.has_client_accrual keys off.
 
   - name: stg_debtor_analysis
     description: >

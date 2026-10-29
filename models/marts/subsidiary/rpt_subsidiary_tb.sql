@@ -104,12 +104,35 @@ joined as (
         -- period average, KES-functional entities at 1. Applied here rather than
         -- reused because that model works on sign-normalised amounts and a trial
         -- balance has to stay debit-positive.
+        --
+        -- THE FALLBACK IS NOT 1.0. An UNMAPPED account has no statement_type, so
+        -- it falls past both branches. This previously returned 1.0, which left
+        -- foreign-currency balances sitting in amount_kes untranslated -- Malawi's
+        -- unmapped 70,772,606.82 MWK appeared as 70,772,606.82 KES instead of
+        -- 5,293,309.51. Across August and September that overstated
+        -- amount_kes by KES 305,332,736. Footing never caught it because
+        -- amount_local is untouched; only the KES column was wrong.
+        --
+        -- Closing is the fallback because this is an "as at" trial balance and
+        -- because the client's own KES consolidated TB translates 97 of 107
+        -- mapped SFP accounts at closing. Unmapped accounts are a mix of balance
+        -- sheet and P&L, so no single rate is right for all of them -- but
+        -- closing and average differ by 0.05%-2.2% for these currencies, which is
+        -- immaterial next to translating at 1. `fx_rate_basis` below records
+        -- which branch a row took, so the fallback is visible rather than silent.
         case
             when e.functional_ccy = '{{ var("group_currency") }}' then 1.0
             when t.statement_type = 'SFP' then fx_c.rate_to_kes
             when t.statement_type = 'SCI' then fx_a.rate_to_kes
-            else 1.0
+            else fx_c.rate_to_kes
         end                                                     as fx_rate_applied,
+
+        case
+            when e.functional_ccy = '{{ var("group_currency") }}' then 'KES_PARITY'
+            when t.statement_type = 'SFP' then 'CLOSING'
+            when t.statement_type = 'SCI' then 'AVERAGE'
+            else 'CLOSING_UNMAPPED_FALLBACK'
+        end                                                     as fx_rate_basis,
         t.amount_kes_presupplied
 
     from tb t
@@ -154,6 +177,7 @@ select
     )                                                                            as amount_after_accruals_kes,
 
     fx_rate_applied,
+    fx_rate_basis,
     case when accrual_column_label is null then false else true end as has_client_accrual,
     accrual_column_label,
 

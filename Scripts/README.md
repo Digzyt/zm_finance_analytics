@@ -220,6 +220,30 @@ the accrual-header fix above. The largest remaining is C&P at 7.1m.
 
 ---
 
+## A trap: `dbt seed --full-refresh` cascades
+
+On PostgreSQL dbt drops a relation with `drop table if exists ... cascade`
+(`postgres__drop_table`). So refreshing a **reference seed** takes the whole view
+chain built on it with it:
+
+```
+dbt seed --select account_map --full-refresh   # drops ref.account_map CASCADE
+                                               # -> int_account_mapping, int_sign_normalisation,
+                                               #    int_fx_translation, ... all gone
+dbt build --select rpt_subsidiary_tb           # fails: "relation ... does not exist"
+```
+
+The narrow build does not rebuild upstream, so nothing recreates the views. Use
+
+```
+dbt build --select account_map+                # exactly the cascade's blast radius
+```
+
+or just `dbt build` — the project is 29 models and runs in about 25 seconds, which
+is cheaper than reasoning about the blast radius each time.
+
+---
+
 ## `reseed_from_packs.py` — full rebuild
 
 ```bash
@@ -228,10 +252,17 @@ python Scripts/reseed_from_packs.py --write               # rebuild the seeds
 dbt seed --full-refresh && dbt build
 ```
 
-It reads all six `Consolidated Accounts` packs, loads the months in order, and writes
+It reads all eight `Consolidated Accounts` packs (Jan–Aug 2026), loads the months in order, and writes
 `gl_entry_*`, new `gl_account_*` rows and `fx_rate.csv`. Two report files land next to the
 script: `reseed_audit.csv` (how every account's code was decided) and `reseed_recon.csv`
-(seed cumulative vs each pack's YTD, per entity per period — should be zero everywhere).
+(seed cumulative vs each pack's YTD, per entity per period — should be zero everywhere; 88 rows
+across Jan–Aug, all tying at 0.00).
+
+**Adding a month is one line.** Append a `('YYYY-MM', 'YYYY-MM-DD', '<filename>')` tuple to
+`MONTH_FILES` and re-run. The client's filenames are not consistent — August arrived as
+`YTD August 2026 Consolidated Accounts.xlsx` — so take the name verbatim from the folder.
+After `--write`, check that each prior seed is still a byte-for-byte prefix of the new one:
+if it is not, an earlier month has moved and something upstream changed.
 
 **Two rule files carry every judgement call**, so nothing is decided implicitly:
 

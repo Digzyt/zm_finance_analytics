@@ -105,3 +105,4 @@ NG-WHTPAYABLES,WHT Payables,Posting,Current Liabilities,Balance Sheet,,true,fals
 NG-ZAMARACONSULTINACT,Zamara Consultin Actuaries Nig Ltd,Posting,Current Assets,Balance Sheet,,true,false,0,,
 NG-TRAVELACCOMMODATIO,Travel & Accommodation,Posting,Expenses,Income Statement,,true,false,0,,
 NG-ACCOUNTINGFEES,Accounting Fees,Posting,Expenses,Income Statement,,true,false,0,,
+NG-BADDEBTSRECOVERED,Bad Debts Recovered,Posting,Income,Income Statement,,true,false,0,,

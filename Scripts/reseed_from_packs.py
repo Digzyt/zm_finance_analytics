@@ -78,6 +78,7 @@ MONTH_FILES = [
     ('2026-06', '2026-06-30', 'June 2026 Consolidated Accounts.xlsx'),
     ('2026-07', '2026-07-31', 'July 2026 Consolidated Accounts.xlsx'),
     ('2026-08', '2026-08-31', 'YTD August 2026 Consolidated Accounts.xlsx'),
+    ('2026-09', '2026-09-30', 'YTD September 2026 Consolidated Accounts.xlsx'),
 ]
 
 # tab -> (seed suffix, company_name used in the models, currency, synthetic-code prefix)
