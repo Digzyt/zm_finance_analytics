@@ -380,7 +380,79 @@ c27 as (
 c27 as (
     select * from c25 where 1 = 0
 )
-{% endif %}
+{% endif %},
+
+-- ---- C-28  Statement control totals tie to the client's SCI and SFP ----------
+-- Seven totals per entity-period, ours against the client's own statement tabs
+-- (stg_client_statement_totals). C-27 proves the TB matches; this proves what
+-- we build from it does: an unmapped expense, a translation difference posted
+-- elsewhere, or a classification that differs all move a total here even when
+-- the TB is perfect. Tolerance 10 KES: the client's own translation leaves
+-- residuals of a few shillings (MENA, DRC), which are not worth an alert.
+c28_sci as (
+    select
+        company_name,
+        period,
+        -- amount_kes is floating point in the statement marts; cast once here
+        -- so every round() below is on numeric.
+        cast(sum(case when category_l1 = 'INCOME' then amount_kes else 0 end)
+             as numeric(20,4))                                                       as income,
+        cast(sum(case when category_l1 = 'EXPENSES' and category_l2 <> 'Taxation'
+                      then amount_kes else 0 end) as numeric(20,4))                  as expenses,
+        cast(sum(case when category_l2 = 'Taxation' then amount_kes else 0 end)
+             as numeric(20,4))                                                       as taxation
+    from {{ ref('rpt_subsidiary_sci') }}
+    group by company_name, period
+),
+c28_sfp as (
+    select
+        company_name,
+        period,
+        cast(sum(case when category_l1 = 'ASSETS' then amount_kes else 0 end)
+             as numeric(20,4))                                                       as assets,
+        cast(sum(case when category_l2 = 'Equity' then amount_kes else 0 end)
+             as numeric(20,4))                                                       as equity,
+        cast(sum(case when category_l1 = 'EQUITY AND LIABILITIES' then amount_kes else 0 end)
+             as numeric(20,4))                                                       as equity_and_liabilities
+    from {{ ref('rpt_subsidiary_sfp') }}
+    group by company_name, period
+),
+c28_ours as (
+              select company_name, period, cast('total_income' as {{ dbt.type_string() }}) as metric, income as ours_value from c28_sci
+    union all select company_name, period, 'total_expenses',               expenses                     from c28_sci
+    union all select company_name, period, 'profit_before_tax',            income - expenses            from c28_sci
+    union all select company_name, period, 'profit_after_tax',             income - expenses - taxation from c28_sci
+    union all select company_name, period, 'total_assets',                 assets                       from c28_sfp
+    union all select company_name, period, 'total_equity',                 equity                       from c28_sfp
+    union all select company_name, period, 'total_equity_and_liabilities', equity_and_liabilities       from c28_sfp
+),
+c28 as (
+    select
+        cast('C-28' as {{ dbt.type_string() }})                                    as test_id,
+        c.period,
+        cast('entity-period-total' as {{ dbt.type_string() }})                     as unit_type,
+        cast(c.company_name || ' ' || c.period || ' ' || c.metric
+             as {{ dbt.type_string() }})                                           as unit_key,
+        cast(c.company_name as {{ dbt.type_string() }})                            as entity,
+        cast(c.statement_type || ' ' || c.client_label as {{ dbt.type_string() }}) as description,
+        cast(round(coalesce(o.ours_value, 0) - c.client_value, 4) as numeric(20,4)) as metric_value,
+        cast(10.0 as numeric(20,4))                                                as threshold,
+        o.metric is not null
+          and abs(coalesce(o.ours_value, 0) - c.client_value) <= 10.0              as passed,
+        case when o.metric is null
+             then 'No ' || c.statement_type || ' for this entity-period in our marts (client shows '
+                  || round(c.client_value, 2) || ')'
+             when abs(coalesce(o.ours_value, 0) - c.client_value) > 10.0
+             then c.client_label || ' does not tie: ours ' || round(cast(o.ours_value as numeric(20,4)), 2)
+                  || ' vs client ' || round(c.client_value, 2)
+                  || ' (difference ' || round(cast(o.ours_value as numeric(20,4)) - c.client_value, 2) || ')'
+             else null end                                                         as fail_reason
+    from {{ ref('stg_client_statement_totals') }} c
+    left join c28_ours o
+           on o.company_name = c.company_name
+          and o.period       = c.period
+          and o.metric       = c.metric
+)
 
 select * from c05
 union all select * from c08
@@ -393,3 +465,4 @@ union all select * from c21
 union all select * from c22
 union all select * from c25
 union all select * from c27
+union all select * from c28

@@ -84,6 +84,29 @@ models:
       the figure. Both are non-null wherever an accrual exists, which is what
       rpt_subsidiary_tb.has_client_accrual keys off.
 
+  - name: stg_client_statement_totals
+    description: >
+      The client's own SCI and SFP control totals (Total Income, Total Expenses,
+      Profit Before Tax, Profit After Tax, Total Assets, Total equity, Total Equity
+      and Liabilities) per entity per period, read from intake.tb_statement_extract
+      and turned to our presentation basis. Feeds control C-28, which compares them
+      with rpt_subsidiary_sci / _sfp so a statement that does not tie is raised on
+      the Data Quality page.
+    columns:
+      - name: company_name
+        tests: [not_null]
+      - name: period
+        tests: [not_null]
+      - name: metric
+        tests:
+          - accepted_values:
+              values: ['total_income', 'total_expenses', 'profit_before_tax',
+                       'profit_after_tax', 'total_assets', 'total_equity',
+                       'total_equity_and_liabilities']
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          combination_of_columns: [company_name, period, metric]
+
   - name: stg_debtor_analysis
     description: >
       The client's aged debtor analysis, normalised from the debtor_analysis
