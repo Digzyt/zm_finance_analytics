@@ -20,14 +20,16 @@ where statement_line_code is null
 group by 1,2,3
 order by 1,2;
 
--- 2 ── What the fallback is now carrying, per entity-period.
+-- 2 ── What the fallback is now carrying, per entity-period. PACK_KES_UNMAPPED
+--      rows use the client's own KES figure; CLOSING_UNMAPPED_FALLBACK rows are
+--      the ones whose pack had none, and are the only ones still on a guess.
 select period, company_name, functional_ccy, fx_rate_basis,
        count(*) as accounts,
        round(sum(amount_local)::numeric, 2) as amount_lcy,
        round(sum(amount_kes)::numeric, 2)   as amount_kes,
        round(min(fx_rate_applied)::numeric, 7) as rate_applied
 from subsidiary.rpt_subsidiary_tb
-where fx_rate_basis = 'CLOSING_UNMAPPED_FALLBACK'
+where fx_rate_basis in ('PACK_KES_UNMAPPED', 'CLOSING_UNMAPPED_FALLBACK')
 group by 1,2,3,4
 order by 1,2;
 

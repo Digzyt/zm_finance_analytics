@@ -22,8 +22,10 @@ models:
 
       `amount_kes` is translated at the closing rate for SFP lines and the period
       average for SCI lines. An UNMAPPED account has no statement line and so no
-      statement type: those are translated at the CLOSING rate as a fallback, and
-      `fx_rate_basis` records it as CLOSING_UNMAPPED_FALLBACK. Before 28 Oct 2026
+      statement type: those take the client's own KES figure from the pack where
+      it carries one (`fx_rate_basis` = PACK_KES_UNMAPPED, the rate shown is the
+      one it implies), and the CLOSING rate otherwise (CLOSING_UNMAPPED_FALLBACK).
+      Closing alone put unmapped P&L accounts at the wrong rate. Before 28 Oct 2026
       that fallback was 1.0, which left foreign-currency unmapped balances
       untranslated and overstated `amount_kes` by KES 305,332,736 across August and
       September alone. Filter on `fx_rate_basis` to see how much of a KES total

@@ -36,6 +36,7 @@ with all_lines as (
         "Description",
         cast("Amount"     as numeric(20, 4)) as "Amount",
         cast("Amount_KES" as numeric(20, 4)) as "Amount_KES",
+        cast("Amount_KES_Pack" as numeric(20, 4)) as "Amount_KES_Pack",
         period
     from {{ ref('stg_tb_snapshot') }}
 ),
@@ -53,6 +54,7 @@ mena as (
         "Description",
         cast("Amount"     as numeric(20, 4)) as "Amount",
         cast("Amount_KES" as numeric(20, 4)) as "Amount_KES",
+        cast("Amount_KES" as numeric(20, 4)) as "Amount_KES_Pack",
         period
     from {{ ref('stg_mena_descriptive_tb') }}
 ),
@@ -68,6 +70,7 @@ gl_minimal as (
         "Description",
         cast("Amount" as numeric(20, 4))    as "Amount",
         cast(null     as numeric(20, 4))    as "Amount_KES",  -- standard entities aren't pre-translated
+        cast(null     as numeric(20, 4))    as "Amount_KES_Pack",  -- the seeds carry no KES column
         period
     from gl
 ),
@@ -116,7 +119,16 @@ select
     sl.line_order                                  as line_order,
 
     cast(l."Amount"     as numeric(20, 4))        as amount_local,
-    cast(l."Amount_KES" as numeric(20, 4))        as amount_kes_presupplied
+    -- An unmapped account has no statement type, so no rule says whether it
+    -- translates at closing or average. The client's own KES column already
+    -- made that call, so an unmapped account takes it; downstream prefers a
+    -- pre-supplied figure wherever one exists. Mapped accounts are unaffected.
+    -- Where the pack has no KES figure, rpt_subsidiary_tb falls back to closing
+    -- and labels the row CLOSING_UNMAPPED_FALLBACK.
+    cast(case when am.statement_line_code is null
+              then coalesce(l."Amount_KES", l."Amount_KES_Pack")
+              else l."Amount_KES"
+         end as numeric(20, 4))                    as amount_kes_presupplied
 
 from all_lines l
 left join coa

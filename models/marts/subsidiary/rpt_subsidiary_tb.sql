@@ -120,10 +120,21 @@ joined as (
         -- closing and average differ by 0.05%-2.2% for these currencies, which is
         -- immaterial next to translating at 1. `fx_rate_basis` below records
         -- which branch a row took, so the fallback is visible rather than silent.
+        --
+        -- Closing is now the LAST resort. An unmapped account whose pack carries
+        -- a KES figure takes the client's own translation (passed down as
+        -- amount_kes_presupplied by int_account_mapping), expressed here as the
+        -- rate it implies so amount_kes and amount_after_accruals_kes agree.
+        -- Closing was right for the balance-sheet accounts but put P&L accounts
+        -- at the wrong rate: September's Malawi Consultants Commissions, MENA
+        -- Back Charge Expenses and Rwanda Referral Commission were out by 1,217,
+        -- 4,532 and 318 KES against the client's KES consolidated TB.
         case
             when e.functional_ccy = '{{ var("group_currency") }}' then 1.0
             when t.statement_type = 'SFP' then fx_c.rate_to_kes
             when t.statement_type = 'SCI' then fx_a.rate_to_kes
+            when t.amount_kes_presupplied is not null and t.amount_local <> 0
+                then t.amount_kes_presupplied / t.amount_local
             else fx_c.rate_to_kes
         end                                                     as fx_rate_applied,
 
@@ -131,6 +142,8 @@ joined as (
             when e.functional_ccy = '{{ var("group_currency") }}' then 'KES_PARITY'
             when t.statement_type = 'SFP' then 'CLOSING'
             when t.statement_type = 'SCI' then 'AVERAGE'
+            when t.amount_kes_presupplied is not null and t.amount_local <> 0
+                then 'PACK_KES_UNMAPPED'
             else 'CLOSING_UNMAPPED_FALLBACK'
         end                                                     as fx_rate_basis,
         t.amount_kes_presupplied

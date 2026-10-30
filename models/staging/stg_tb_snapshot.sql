@@ -36,6 +36,13 @@
 --     other packs carry a KES column too, and passing it through would change
 --     which rate those entities are translated at.
 --
+--     That other KES column IS passed through, separately, as
+--     `Amount_KES_Pack`, for foreign-currency entities only. It is used for
+--     exactly one thing: translating an account the map does not yet cover.
+--     Such an account has no statement type, so we cannot know whether it
+--     belongs at the closing or the average rate -- but the client does, and
+--     their own KES column already applied it. Mapped accounts never read it.
+--
 -- Grain: one row per (entity, period, resolved account code).
 -- `intake.tb_snapshot` keeps one row per SOURCE row so that duplicate and
 -- blank codes stay visible in the landing table; aggregating to account grain
@@ -67,7 +74,14 @@ aggregated as (
         case when entity_code = 'MENA'
              then cast(sum(amount_kes) as numeric(20, 4))
              else cast(null as numeric(20, 4))
-        end                                                   as "Amount_KES"
+        end                                                   as "Amount_KES",
+
+        -- The pack's own KES column, foreign-currency entities only. Read only
+        -- for unmapped accounts (int_account_mapping). See note 3 above.
+        case when max(currency) <> '{{ var("group_currency") }}'
+             then cast(sum(amount_kes) as numeric(20, 4))
+             else cast(null as numeric(20, 4))
+        end                                                   as "Amount_KES_Pack"
 
     from snapshot
     group by entity_code, account_code_resolved, period
@@ -79,6 +93,7 @@ select
     "Description",
     "Amount",
     "Amount_KES",
+    "Amount_KES_Pack",
     period,
 
     -- Debit/credit split, so the data-quality layer's footing check (C-05) can
