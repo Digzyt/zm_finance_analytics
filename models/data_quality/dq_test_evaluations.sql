@@ -76,7 +76,11 @@ c08 as (
         case when abs(sum(cast(accrual_local as numeric(20,4)))) > 1.0
              then 'Accrual overlay does not net to nil: ' || round(sum(cast(accrual_local as numeric(20,4))), 2)
              else null end                                                         as fail_reason
-    from {{ ref('tb_accrual') }}
+    -- The overlay the model actually applies, on whichever tb_source route ran.
+    -- This read the tb_accrual seed directly, so once the overlay moved to intake
+    -- it went on testing a file the model no longer used -- which is how three
+    -- months of missing accruals produced no failure here.
+    from {{ ref('stg_tb_accrual') }}
     group by company_name, period
 ),
 
@@ -213,8 +217,20 @@ c20 as (
         cast(round(amount_after_accruals_local, 4) as numeric(20,4))               as metric_value,
         cast(0.005 as numeric(20,4))                                               as threshold,
         not (statement_line_code is null and abs(amount_after_accruals_local) > 0.005) as passed,
+        -- An unmapped foreign-currency account still gets a KES figure (see
+        -- rpt_subsidiary_tb), so the failure says which fallback produced it.
+        -- A fallback rate must never be applied silently.
         case when statement_line_code is null and abs(amount_after_accruals_local) > 0.005
              then 'Unmapped account carrying a balance — needs an account_map row'
+                  || case fx_rate_basis
+                         when 'PACK_KES_UNMAPPED'
+                         then '. KES figure uses a fallback: the client''s own pack KES (rate '
+                              || round(cast(fx_rate_applied as numeric(20,8)), 6) || ')'
+                         when 'CLOSING_UNMAPPED_FALLBACK'
+                         then '. KES figure uses a fallback: closing rate '
+                              || round(cast(fx_rate_applied as numeric(20,8)), 6) || ' (no KES in pack)'
+                         else ''
+                     end
              else null end                                                         as fail_reason
     from {{ ref('rpt_subsidiary_tb') }}
 ),
@@ -271,7 +287,7 @@ c22 as (
         abs(unmapped_kes) <= 1.0                                                   as passed,
         case when abs(unmapped_kes) > 1.0
              then 'Unmapped balance KES ' || round(unmapped_kes, 2)
-                  || ' hiding in the translation reserve'
+                  || ' hiding in the translation difference'
              else null end                                                         as fail_reason
     from {{ ref('int_translation_reserve_plug') }}
 ),
@@ -297,6 +313,145 @@ c25 as (
     from {{ ref('report_line_map') }} r
     left join am_keys k
            on k.company_name = r.company_name and k.local_account_no = r.local_account_no
+),
+
+-- ---- C-27  TB mart reproduces the client's TB after accruals, per account ----
+-- The one control that compares what we report with what the client stated,
+-- account by account. Every other TB control is internal: C-05 foots each
+-- side, C-08 nets the overlay, C-22 checks the plug. None of them can see an
+-- overlay that is complete in the pack but missing from the model, because an
+-- accrual nets to nil -- which is exactly how Jul-Sep 2026 slipped through.
+-- Intake route only: the seed route has no client-stated figure to compare to.
+{% if var('tb_source', 'seed') == 'intake' %}
+c27_client as (
+    select
+        entity_code                                                as company_name,
+        {{ zamara_finance.year_month_string('period') }}           as period,
+        account_code_resolved                                      as local_account_no,
+        max(description)                                           as description,
+        sum(coalesce(amount_after_accruals_local, ledger_amount_local)) as client_after_accruals
+    from {{ source('intake', 'v_tb_snapshot_active') }}
+    group by
+        entity_code,
+        {{ zamara_finance.year_month_string('period') }},
+        account_code_resolved
+),
+c27_model as (
+    select
+        company_name,
+        period,
+        local_account_no,
+        max(description)                                           as description,
+        sum(amount_after_accruals_local)                           as model_after_accruals
+    from {{ ref('rpt_subsidiary_tb') }}
+    group by company_name, period, local_account_no
+),
+c27 as (
+    select
+        cast('C-27' as {{ dbt.type_string() }})                                    as test_id,
+        coalesce(c.period, m.period)                                               as period,
+        cast('account-period' as {{ dbt.type_string() }})                          as unit_type,
+        cast(coalesce(c.company_name, m.company_name) || ' ' || coalesce(c.period, m.period)
+             || ' ' || coalesce(c.local_account_no, m.local_account_no)
+             as {{ dbt.type_string() }})                                           as unit_key,
+        cast(coalesce(c.company_name, m.company_name) as {{ dbt.type_string() }})  as entity,
+        cast(coalesce(c.description, m.description) as {{ dbt.type_string() }})   as description,
+        cast(round(coalesce(m.model_after_accruals, 0)
+                 - coalesce(c.client_after_accruals, 0), 4) as numeric(20,4))      as metric_value,
+        cast(1.0 as numeric(20,4))                                                 as threshold,
+        abs(coalesce(m.model_after_accruals, 0)
+          - coalesce(c.client_after_accruals, 0)) <= 1.0                           as passed,
+        case when abs(coalesce(m.model_after_accruals, 0)
+                    - coalesce(c.client_after_accruals, 0)) <= 1.0 then null
+             when c.local_account_no is null
+             then 'In the TB mart but not in the client TB: ' || round(m.model_after_accruals, 2)
+             when m.local_account_no is null
+             then 'In the client TB but missing from the TB mart: ' || round(c.client_after_accruals, 2)
+             else 'Differs from the client TB after accruals: ours ' || round(m.model_after_accruals, 2)
+                  || ' vs client ' || round(c.client_after_accruals, 2)
+        end                                                                        as fail_reason
+    from c27_client c
+    full outer join c27_model m
+           on m.company_name     = c.company_name
+          and m.period           = c.period
+          and m.local_account_no = c.local_account_no
+)
+{% else %}
+c27 as (
+    select * from c25 where 1 = 0
+)
+{% endif %},
+
+-- ---- C-28  Statement control totals tie to the client's SCI and SFP ----------
+-- Seven totals per entity-period, ours against the client's own statement tabs
+-- (stg_client_statement_totals). C-27 proves the TB matches; this proves what
+-- we build from it does: an unmapped expense, a translation difference posted
+-- elsewhere, or a classification that differs all move a total here even when
+-- the TB is perfect. Tolerance 10 KES: the client's own translation leaves
+-- residuals of a few shillings (MENA, DRC), which are not worth an alert.
+c28_sci as (
+    select
+        company_name,
+        period,
+        -- amount_kes is floating point in the statement marts; cast once here
+        -- so every round() below is on numeric.
+        cast(sum(case when category_l1 = 'INCOME' then amount_kes else 0 end)
+             as numeric(20,4))                                                       as income,
+        cast(sum(case when category_l1 = 'EXPENSES' and category_l2 <> 'Taxation'
+                      then amount_kes else 0 end) as numeric(20,4))                  as expenses,
+        cast(sum(case when category_l2 = 'Taxation' then amount_kes else 0 end)
+             as numeric(20,4))                                                       as taxation
+    from {{ ref('rpt_subsidiary_sci') }}
+    group by company_name, period
+),
+c28_sfp as (
+    select
+        company_name,
+        period,
+        cast(sum(case when category_l1 = 'ASSETS' then amount_kes else 0 end)
+             as numeric(20,4))                                                       as assets,
+        cast(sum(case when category_l2 = 'Equity' then amount_kes else 0 end)
+             as numeric(20,4))                                                       as equity,
+        cast(sum(case when category_l1 = 'EQUITY AND LIABILITIES' then amount_kes else 0 end)
+             as numeric(20,4))                                                       as equity_and_liabilities
+    from {{ ref('rpt_subsidiary_sfp') }}
+    group by company_name, period
+),
+c28_ours as (
+              select company_name, period, cast('total_income' as {{ dbt.type_string() }}) as metric, income as ours_value from c28_sci
+    union all select company_name, period, 'total_expenses',               expenses                     from c28_sci
+    union all select company_name, period, 'profit_before_tax',            income - expenses            from c28_sci
+    union all select company_name, period, 'profit_after_tax',             income - expenses - taxation from c28_sci
+    union all select company_name, period, 'total_assets',                 assets                       from c28_sfp
+    union all select company_name, period, 'total_equity',                 equity                       from c28_sfp
+    union all select company_name, period, 'total_equity_and_liabilities', equity_and_liabilities       from c28_sfp
+),
+c28 as (
+    select
+        cast('C-28' as {{ dbt.type_string() }})                                    as test_id,
+        c.period,
+        cast('entity-period-total' as {{ dbt.type_string() }})                     as unit_type,
+        cast(c.company_name || ' ' || c.period || ' ' || c.metric
+             as {{ dbt.type_string() }})                                           as unit_key,
+        cast(c.company_name as {{ dbt.type_string() }})                            as entity,
+        cast(c.statement_type || ' ' || c.client_label as {{ dbt.type_string() }}) as description,
+        cast(round(coalesce(o.ours_value, 0) - c.client_value, 4) as numeric(20,4)) as metric_value,
+        cast(10.0 as numeric(20,4))                                                as threshold,
+        o.metric is not null
+          and abs(coalesce(o.ours_value, 0) - c.client_value) <= 10.0              as passed,
+        case when o.metric is null
+             then 'No ' || c.statement_type || ' for this entity-period in our marts (client shows '
+                  || round(c.client_value, 2) || ')'
+             when abs(coalesce(o.ours_value, 0) - c.client_value) > 10.0
+             then c.client_label || ' does not tie: ours ' || round(cast(o.ours_value as numeric(20,4)), 2)
+                  || ' vs client ' || round(c.client_value, 2)
+                  || ' (difference ' || round(cast(o.ours_value as numeric(20,4)) - c.client_value, 2) || ')'
+             else null end                                                         as fail_reason
+    from {{ ref('stg_client_statement_totals') }} c
+    left join c28_ours o
+           on o.company_name = c.company_name
+          and o.period       = c.period
+          and o.metric       = c.metric
 )
 
 select * from c05
@@ -309,3 +464,5 @@ union all select * from c20
 union all select * from c21
 union all select * from c22
 union all select * from c25
+union all select * from c27
+union all select * from c28

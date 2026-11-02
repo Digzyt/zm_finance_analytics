@@ -102,7 +102,9 @@ translation_plug as (
 ),
 
 -- base (which already includes the accrual overlay) plus the computed charge and
--- the translation plug. Both are SFP-side, so neither disturbs net_profit below.
+-- the translation plug. The computed tax is SFP-side; the plug is too up to July
+-- 2026, and from var('translation_difference_in_sci_from') it is on
+-- general_expenses, so net_profit below picks it up and the SFP still balances.
 pre_net_profit as (
     select * from base
     union all

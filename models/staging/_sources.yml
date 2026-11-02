@@ -285,3 +285,37 @@ sources:
             description: >
               Set when the mapping was soft-deleted. Non-null rows are excluded
               by stg_account_map.
+
+      # -----------------------------------------------------------------
+      # The client's own statements, landed by the tb_intake app from the
+      # SCI / SFP tabs of each pack. Read by stg_client_statement_totals for
+      # control C-28. There is no _active view for this table, so the
+      # upload table is declared too and the filter is applied in staging.
+      # -----------------------------------------------------------------
+      - name: tb_statement_extract
+        description: >
+          One row per cell of the client's statement tabs (SCI/SFP Detailed,
+          Summary, KES consolidated TB), as stated: debit-positive, KES.
+        columns:
+          - name: upload_id
+            description: The upload the row came from; join tb_upload for its status.
+          - name: period
+            description: Month-end date of the period the pack reports.
+          - name: tab_name
+            description: The pack tab, e.g. 'SCI Detailed'.
+          - name: source_row_no
+            description: Row number in the tab; the first occurrence of a label wins.
+          - name: label
+            description: The row label in the tab, e.g. 'Total Expenses'.
+          - name: column_label
+            description: The column heading — the entity, as the client names it.
+          - name: value
+            description: The cell value as stated, debit-positive.
+
+      - name: tb_upload
+        description: >
+          One row per monthly pack upload. Only status = 'active' uploads are
+          current; superseded ones stay for history.
+        columns:
+          - name: upload_id
+          - name: status
