@@ -127,11 +127,13 @@ net_profit as (
         cast('Net Profit'             as text)  as line_label,
         5040                                    as line_order,
 
+        -- TAXATION is its own category_l1 (not under EXPENSES) so that
+        -- income - expenses reads as profit before tax; net profit is after it
         sum(case when statement_type = 'SCI' and category_l1 = 'INCOME'   then amount_local
-                 when statement_type = 'SCI' and category_l1 = 'EXPENSES' then -amount_local
+                 when statement_type = 'SCI' and category_l1 in ('EXPENSES', 'TAXATION') then -amount_local
                  else 0 end)                     as amount_local,
         sum(case when statement_type = 'SCI' and category_l1 = 'INCOME'   then amount_kes
-                 when statement_type = 'SCI' and category_l1 = 'EXPENSES' then -amount_kes
+                 when statement_type = 'SCI' and category_l1 in ('EXPENSES', 'TAXATION') then -amount_kes
                  else 0 end)                     as amount_kes
     from pre_net_profit
     group by company_name, period
