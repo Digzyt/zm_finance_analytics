@@ -61,6 +61,17 @@ vars:
   # both routes.
   account_map_source: 'intake'
 
+  # Where the translation difference (int_translation_reserve_plug) is presented.
+  #
+  # Up to July 2026 the client posted it to translation reserve on the SFP. From
+  # the August 2026 pack they post it to General Expenses in the SCI Detailed,
+  # confirmed by Finance on 2 November 2026 as the treatment going forward. From
+  # this period onward the plug goes to general_expenses; before it, to
+  # translation_reserve. Total equity is the same either way, because the SCI
+  # line reaches equity through net_profit. Set to none to keep every period on
+  # translation reserve.
+  translation_difference_in_sci_from: '2026-08'
+
 # Model configurations
 models:
   zamara_finance:

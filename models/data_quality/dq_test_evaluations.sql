@@ -287,7 +287,7 @@ c22 as (
         abs(unmapped_kes) <= 1.0                                                   as passed,
         case when abs(unmapped_kes) > 1.0
              then 'Unmapped balance KES ' || round(unmapped_kes, 2)
-                  || ' hiding in the translation reserve'
+                  || ' hiding in the translation difference'
              else null end                                                         as fail_reason
     from {{ ref('int_translation_reserve_plug') }}
 ),
