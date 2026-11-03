@@ -525,6 +525,107 @@ c29 as (
       on o.company_name = c.company_name
      and o.period       = c.period
      and o.tb_category  = c.tb_category
+),
+
+-- ---- C-30  Reference data covers every reporting period ----------------------
+-- Monthly reference files are extended by hand, and when one stops early nothing
+-- fails: an accrual nets to nil, a missing tax rate posts no tax, a missing
+-- budget shows N/A. The accrual overlay stopped at June that way, and so did the
+-- C&P / ZATL tax rates, both found only by reconciling to the client. This
+-- makes the gap an alert:
+--   * a monthly file, once it starts, must cover every trial-balance month up
+--     to the latest one (one row per file-period);
+--   * an entity carrying a client tax rate in the previous month must carry one
+--     this month too, unless its TB now has a taxation account of its own (one
+--     row per entity-period).
+-- FX rates are C-18's job and are not repeated here.
+{% set c30_files = ['budget', 'budget_subsidiary', 'elimination_journal', 'debtor_analysis'] %}
+c30_tb_periods as (
+    select distinct company_name, cast(period as {{ dbt.type_string() }}) as period
+    from {{ ref('int_tb_with_accruals') }}
+),
+c30_file_periods as (
+    {% for f in c30_files %}
+    select cast('{{ f }}' as {{ dbt.type_string() }}) as file_name,
+           cast(period as {{ dbt.type_string() }})    as period
+    from {{ ref(f) }}
+    group by 2
+    {% if not loop.last %}union all{% endif %}
+    {% endfor %}
+),
+c30_expected as (
+    select f.file_name, p.period
+    from (select file_name, min(period) as first_period from c30_file_periods group by file_name) f
+    join (select distinct period from c30_tb_periods) p
+      on p.period >= f.first_period
+),
+c30_file_coverage as (
+    select
+        cast('C-30' as {{ dbt.type_string() }})                                    as test_id,
+        e.period,
+        cast('file-period' as {{ dbt.type_string() }})                             as unit_type,
+        cast(e.file_name || ' ' || e.period as {{ dbt.type_string() }})            as unit_key,
+        cast('ALL' as {{ dbt.type_string() }})                                     as entity,
+        cast('Reference file ' || e.file_name || ' covers the period' as {{ dbt.type_string() }}) as description,
+        cast(case when h.period is null then 1 else 0 end as numeric(20,4))        as metric_value,
+        cast(0 as numeric(20,4))                                                   as threshold,
+        h.period is not null                                                       as passed,
+        case when h.period is null
+             then e.file_name || ' has no rows for ' || e.period
+                  || ', although the trial balance does and the file started earlier. Extend the file for this month'
+             else null end                                                         as fail_reason
+    from c30_expected e
+    left join (select distinct file_name, period from c30_file_periods) h
+           on h.file_name = e.file_name
+          and h.period    = e.period
+),
+c30_tax_rates as (
+    select company_name, cast(period as {{ dbt.type_string() }}) as period
+    from {{ ref('tax_rate') }}
+    group by 1, 2
+),
+c30_tax_accounts as (
+    select company_name, cast(period as {{ dbt.type_string() }}) as period
+    from {{ ref('int_tb_with_accruals') }}
+    where statement_line_code = 'taxation'
+    group by 1, 2
+    having abs(sum(amount_kes)) > 0.005
+),
+c30_entity_periods as (
+    select company_name, period,
+           lag(period) over (partition by company_name order by period)            as prior_period
+    from c30_tb_periods
+),
+c30_tax as (
+    select
+        cast('C-30' as {{ dbt.type_string() }})                                    as test_id,
+        ep.period,
+        cast('entity-period' as {{ dbt.type_string() }})                           as unit_type,
+        cast('tax_rate ' || ep.company_name || ' ' || ep.period as {{ dbt.type_string() }}) as unit_key,
+        cast(ep.company_name as {{ dbt.type_string() }})                           as entity,
+        cast('Computed tax rate continues from the prior month' as {{ dbt.type_string() }}) as description,
+        cast(case when r.period is null and a.period is null then 1 else 0 end as numeric(20,4)) as metric_value,
+        cast(0 as numeric(20,4))                                                   as threshold,
+        r.period is not null or a.period is not null                              as passed,
+        case when r.period is null and a.period is null
+             then ep.company_name || ' had a tax rate in ' || ep.prior_period || ' but none in ' || ep.period
+                  || ', and its TB has no taxation account, so no tax is charged. Add the tax_rate row'
+             else null end                                                         as fail_reason
+    from c30_entity_periods ep
+    join c30_tax_rates rp
+      on rp.company_name = ep.company_name
+     and rp.period       = ep.prior_period
+    left join c30_tax_rates r
+           on r.company_name = ep.company_name
+          and r.period       = ep.period
+    left join c30_tax_accounts a
+           on a.company_name = ep.company_name
+          and a.period       = ep.period
+),
+c30 as (
+    select * from c30_file_coverage
+    union all
+    select * from c30_tax
 )
 
 select * from c05
@@ -540,3 +641,4 @@ union all select * from c25
 union all select * from c27
 union all select * from c28
 union all select * from c29
+union all select * from c30
