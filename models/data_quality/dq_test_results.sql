@@ -102,6 +102,8 @@ select
     c.method,
     c.evidence,
     c.owner_preparer,
-    c.owner_reviewer
+    c.owner_reviewer,
+    -- the build that produced this row; history in data_quality.dq_run_log
+    cast('{{ invocation_id }}' as {{ dbt.type_string() }})   as run_id
 from unioned u
 left join {{ ref('dq_test_catalog') }} c on c.test_id = u.test_id

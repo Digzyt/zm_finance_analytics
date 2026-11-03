@@ -1,0 +1,22 @@
+version: 2
+
+models:
+
+  - name: dq_status_banner
+    description: >
+      One row per reporting period: the state of the data behind the dashboard,
+      for the status strip shown on every page (dashboard review item 52). Each
+      flag is read from dq_test_evaluations (C-27 TB reconciled, C-05 TB foots,
+      C-08 accruals, C-28 statement totals, C-29 TB categories, C-30 reference
+      data, C-11 consolidation variance), so the banner and the Data Quality page
+      cannot disagree. banner_text is the ready-made strip; is_latest_period
+      picks the current month. run_id and refreshed_at identify the build; the
+      history of builds is in data_quality.dq_run_log, written by the on-run-end
+      hook (macros/log_run_results.sql).
+    columns:
+      - name: period
+        tests: [not_null, unique]
+      - name: overall_status
+        tests:
+          - accepted_values:
+              values: ['OK', 'REVIEW']
