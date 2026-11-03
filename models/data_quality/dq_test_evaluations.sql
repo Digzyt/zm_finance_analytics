@@ -452,6 +452,79 @@ c28 as (
            on o.company_name = c.company_name
           and o.period       = c.period
           and o.metric       = c.metric
+),
+
+-- ---- C-29  TB category totals tie to the client's KES consolidated TB -------
+-- Per entity-period-category, our translated TB summed by the client's own
+-- category names (statement_line.tb_category) against the client's `KES
+-- consolidated TB` (stg_client_tb_categories). C-28 checks seven totals; this
+-- checks the 25 categories underneath, so an account classified differently —
+-- by our map, or because the client reclassified it this month — moves two
+-- category totals and is flagged even when every statement total still ties.
+-- Unmapped balances appear as their own '(unmapped)' category.
+--
+-- Built on the client's basis, debit-positive KES: the computed tax is posted
+-- both sides (taxation and tax recoverable), and the translation difference is
+-- compared on Translation reserve, which is where the client's TB files it even
+-- in months its SCI presents it in expenses. Tolerance 100 KES: rounding in the
+-- client's own translation leaves a few tens of shillings across categories
+-- (MENA), which C-28 already reports at total level.
+c29_ours_rows as (
+    select t.company_name, t.period,
+           coalesce(sl.tb_category, '(unmapped)')                                 as tb_category,
+           t.amount_kes * coalesce(sl.sign_multiplier, 1)                          as kes
+    from {{ ref('int_tb_with_accruals') }} t
+    left join {{ ref('statement_line') }} sl
+           on sl.statement_line_code = t.statement_line_code
+    union all
+    select company_name, period, 'Income Statement-Expenses', tax_adjustment_kes
+    from {{ ref('int_computed_tax') }}
+    union all
+    select company_name, period, 'Tax recoverable', -tax_adjustment_kes
+    from {{ ref('int_computed_tax') }}
+    union all
+    select company_name, period, 'Translation reserve', client_basis_plug_kes
+    from {{ ref('int_translation_reserve_plug') }}
+),
+c29_ours as (
+    select company_name, period,
+           cast(tb_category as {{ dbt.type_string() }})                            as tb_category,
+           cast(sum(kes) as numeric(20,4))                                         as ours_kes
+    from c29_ours_rows
+    group by company_name, period, tb_category
+),
+c29 as (
+    select
+        cast('C-29' as {{ dbt.type_string() }})                                    as test_id,
+        coalesce(c.period, o.period)                                               as period,
+        cast('entity-period-category' as {{ dbt.type_string() }})                  as unit_type,
+        cast(coalesce(c.company_name, o.company_name) || ' ' || coalesce(c.period, o.period)
+             || ' ' || coalesce(c.tb_category, o.tb_category) as {{ dbt.type_string() }}) as unit_key,
+        cast(coalesce(c.company_name, o.company_name) as {{ dbt.type_string() }}) as entity,
+        cast('TB category ' || coalesce(c.tb_category, o.tb_category) as {{ dbt.type_string() }}) as description,
+        cast(round(coalesce(o.ours_kes, 0) - coalesce(c.client_kes, 0), 4) as numeric(20,4)) as metric_value,
+        cast(100.0 as numeric(20,4))                                               as threshold,
+        abs(coalesce(o.ours_kes, 0) - coalesce(c.client_kes, 0)) <= 100.0          as passed,
+        case when abs(coalesce(o.ours_kes, 0) - coalesce(c.client_kes, 0)) <= 100.0 then null
+             when c.tb_category is null
+             then 'We have ' || round(o.ours_kes, 2) || ' in ' || o.tb_category
+                  || '; the client TB has nothing in this category'
+             when o.tb_category is null
+             then 'Client TB has ' || round(c.client_kes, 2) || ' in ' || c.tb_category
+                  || '; we have nothing in this category'
+             else c.tb_category || ' does not tie: ours ' || round(o.ours_kes, 2)
+                  || ' vs client ' || round(c.client_kes, 2)
+                  || ' (difference ' || round(o.ours_kes - c.client_kes, 2)
+                  || '). An account may be classified differently, or the client may have reclassified it this month'
+        end                                                                        as fail_reason
+    from {{ ref('stg_client_tb_categories') }} c
+    full outer join (
+        select * from c29_ours
+        where period in (select distinct period from {{ ref('stg_client_tb_categories') }})
+    ) o
+      on o.company_name = c.company_name
+     and o.period       = c.period
+     and o.tb_category  = c.tb_category
 )
 
 select * from c05
@@ -466,3 +539,4 @@ union all select * from c22
 union all select * from c25
 union all select * from c27
 union all select * from c28
+union all select * from c29
