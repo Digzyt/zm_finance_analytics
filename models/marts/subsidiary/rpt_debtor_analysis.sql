@@ -14,9 +14,11 @@
 -- currency figures captured from the client's pack. Join dim_entity for the
 -- entity name / region, filter and slice on period (2026-07 at present).
 --
--- Basis: functional currency, exactly as the client's pack states it. Nobody
--- translates the aged balances to the group currency until the FX basis for
--- debtor balances is agreed with Finance.
+-- Basis: functional currency, exactly as the client's pack states it, plus KES
+-- at the period's closing rate (fx_rate, CLOSING), the rate the SFP uses for
+-- trade receivables, so a group total is on the balance sheet's basis. The
+-- pack's own summary converts at its own rates; C-31 compares the KES total
+-- to TB trade receivables per entity.
 --
 -- Companion mart: rpt_debtor_ageing (the same balances in LONG/band form for
 -- ageing-profile visuals). These two reconcile by construction — both read
@@ -33,10 +35,15 @@ joined as (
         s.*,
         e.entity_name,
         e.region,
-        e.functional_ccy
+        e.functional_ccy,
+        f.rate_to_kes as fx_rate_closing
     from src s
     left join {{ ref('dim_entity') }} e
            on e.entity_code = s.company_name
+    left join {{ ref('fx_rate') }} f
+           on f.currency  = e.functional_ccy
+          and f.period    = s.period
+          and f.rate_type = 'CLOSING'
 ),
 
 derived as (
@@ -109,6 +116,14 @@ select
          else cast(coalesce(collections_1st_10th, 0) / nullif(total, 0) as numeric(10, 4))
     end as collection_rate,
 
-    case when overdue_amount > 0 then true else false end as has_overdue
+    case when overdue_amount > 0 then true else false end as has_overdue,
+
+    -- ---- KES at the period's closing rate ------------------------------------
+    fx_rate_closing,
+    cast(total * fx_rate_closing as numeric(20, 4))                as total_kes,
+    cast(overdue_amount * fx_rate_closing as numeric(20, 4))       as overdue_amount_kes,
+    cast(coalesce(age_0_30, 0) * fx_rate_closing as numeric(20, 4)) as age_0_30_kes,
+    cast(os_balance * fx_rate_closing as numeric(20, 4))           as os_balance_kes,
+    cast(collections_1st_10th * fx_rate_closing as numeric(20, 4)) as collections_kes
 
 from derived

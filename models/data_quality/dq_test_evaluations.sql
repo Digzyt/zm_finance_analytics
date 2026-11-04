@@ -626,6 +626,166 @@ c30 as (
     select * from c30_file_coverage
     union all
     select * from c30_tax
+),
+
+-- ---- C-31  Debtor listing ties to TB trade receivables -----------------------
+-- Per entity-period, the client listing (rpt_debtor_analysis, KES at closing)
+-- against the trial balance's trade_receivables line, for every month a listing
+-- exists. A consolidated entity with receivables but no listing fails, and so
+-- does a listing with no receivables in the TB. Uganda is equity-accounted and
+-- has no TB, so it is out of scope.
+c31_debtors as (
+    select company_name, period, cast(sum(total_kes) as numeric(20,4)) as kes, count(*) as clients
+    from {{ ref('rpt_debtor_analysis') }}
+    group by company_name, period
+),
+c31_tb as (
+    select company_name, period, cast(sum(amount_kes) as numeric(20,4)) as kes
+    from {{ ref('fct_trial_balance') }}
+    where statement_line_code = 'trade_receivables'
+      and period in (select distinct period from c31_debtors)
+    group by company_name, period
+    -- under 1,000 KES is a rounding residue (ZHL carries 1 KES), not a debtor book
+    having abs(sum(amount_kes)) >= 1000
+),
+c31_joined as (
+    select coalesce(d.company_name, t.company_name)          as company_name,
+           coalesce(d.period, t.period)                      as period,
+           d.kes as debtors_kes, d.clients, t.kes as tb_kes
+    from c31_debtors d
+    full outer join c31_tb t
+      on t.company_name = d.company_name and t.period = d.period
+),
+c31 as (
+    select
+        cast('C-31' as {{ dbt.type_string() }})                                    as test_id,
+        j.period,
+        cast('entity-period' as {{ dbt.type_string() }})                           as unit_type,
+        cast(j.company_name || ' ' || j.period as {{ dbt.type_string() }})         as unit_key,
+        cast(j.company_name as {{ dbt.type_string() }})                            as entity,
+        cast('Debtor listing ties to TB trade receivables' as {{ dbt.type_string() }}) as description,
+        cast(round(coalesce(j.debtors_kes, 0) - coalesce(j.tb_kes, 0), 4) as numeric(20,4)) as metric_value,
+        cast(round(0.01 * abs(coalesce(j.tb_kes, 0)), 4) as numeric(20,4))        as threshold,
+        j.debtors_kes is not null and j.tb_kes is not null
+            and abs(j.debtors_kes - j.tb_kes) <= 0.01 * abs(j.tb_kes)             as passed,
+        case when j.debtors_kes is null
+             then 'No debtor listing for ' || j.company_name || ' in ' || j.period
+                  || ', although its TB carries trade receivables of '
+                  || round(cast(j.tb_kes as numeric(20,2)), 0) || ' KES'
+             when j.tb_kes is null
+             then 'Debtor listing of ' || round(cast(j.debtors_kes as numeric(20,2)), 0)
+                  || ' KES, but the TB has no trade receivables for ' || j.company_name
+             when abs(j.debtors_kes - j.tb_kes) > 0.01 * abs(j.tb_kes)
+             then 'Listing ' || round(cast(j.debtors_kes as numeric(20,2)), 0) || ' KES ('
+                  || j.clients || ' lines) vs TB trade receivables '
+                  || round(cast(j.tb_kes as numeric(20,2)), 0) || ' KES: difference '
+                  || round(cast(j.debtors_kes - j.tb_kes as numeric(20,2)), 0)
+             else null end                                                         as fail_reason
+    from c31_joined j
+    join {{ ref('entity') }} e
+      on e.entity_code = j.company_name
+     and e.consolidation_method <> 'Equity'
+),
+
+-- ---- C-32  New accounts are reviewed ----------------------------------------
+-- An account appearing for the first time, in any month after the entity's
+-- first loaded month, is listed for review in that month with the mapping it
+-- has (or that it has none) and who mapped it. Every other account passes, so
+-- the page reads "n new accounts out of all accounts this month".
+c32_first as (
+    select company_name, local_account_no, min(period) as first_period
+    from {{ ref('rpt_subsidiary_tb') }}
+    group by company_name, local_account_no
+),
+c32_entity_first as (
+    select company_name, min(period) as first_period
+    from {{ ref('rpt_subsidiary_tb') }}
+    group by company_name
+),
+c32_mapper as (
+    select company_name, local_account_no, created_by, created_at,
+           row_number() over (partition by company_name, local_account_no
+                              order by created_at desc, mapping_id desc) as rn
+    from {{ source('intake', 'account_map') }}
+    where deleted_at is null
+),
+c32 as (
+    select
+        cast('C-32' as {{ dbt.type_string() }})                                    as test_id,
+        t.period,
+        cast('company-period-account' as {{ dbt.type_string() }})                  as unit_type,
+        cast(t.company_name || '|' || t.period || '|' || t.local_account_no
+             as {{ dbt.type_string() }})                                           as unit_key,
+        cast(t.company_name as {{ dbt.type_string() }})                            as entity,
+        cast(t.description as {{ dbt.type_string() }})                             as description,
+        cast(t.amount_after_accruals_kes as numeric(20,4))                         as metric_value,
+        cast(0 as numeric(20,4))                                                   as threshold,
+        not (t.period = f.first_period and t.period > ef.first_period)             as passed,
+        case when t.period = f.first_period and t.period > ef.first_period
+             then 'New account this month, balance '
+                  || round(cast(t.amount_after_accruals_kes as numeric(20,2)), 0) || ' KES. '
+                  || case when t.statement_line_code is null
+                          then 'Not mapped: map it in the intake app (see C-20)'
+                          else 'Mapped to ' || t.statement_line_code
+                               || coalesce(' by ' || m.created_by, '')
+                               || '. Confirm the mapping is right' end
+             else null end                                                         as fail_reason
+    from {{ ref('rpt_subsidiary_tb') }} t
+    join c32_first f
+      on f.company_name = t.company_name and f.local_account_no = t.local_account_no
+    join c32_entity_first ef
+      on ef.company_name = t.company_name
+    left join c32_mapper m
+           on m.company_name = t.company_name
+          and m.local_account_no = t.local_account_no
+          and m.rn = 1
+),
+
+-- ---- C-33  Account-map changes since the last build are reviewed -------------
+-- Every row of intake.account_map added, edited, end-dated or deleted since the
+-- previous dbt build started (data_quality.dq_run_log, written by the
+-- on-run-end hook) is listed, with who did it and why. Unchanged rows pass.
+-- With no run log yet (a fresh warehouse) the window is the last 7 days.
+{% set run_log = adapter.get_relation(database=target.database,
+                                      schema='data_quality', identifier='dq_run_log') %}
+c33_since as (
+    select coalesce(
+        {% if run_log is not none %}
+        (select max(started_at) from {{ run_log }} where command = 'build'),
+        {% endif %}
+        current_timestamp - interval '7 days') as since
+),
+c33 as (
+    select
+        cast('C-33' as {{ dbt.type_string() }})                                    as test_id,
+        (select p from latest_period)                                              as period,
+        cast('mapping' as {{ dbt.type_string() }})                                 as unit_type,
+        cast(a.company_name || '|' || a.local_account_no || '|' || a.mapping_id
+             as {{ dbt.type_string() }})                                           as unit_key,
+        cast(a.company_name as {{ dbt.type_string() }})                            as entity,
+        cast(a.local_account_no || ' -> ' || a.statement_line_code
+             as {{ dbt.type_string() }})                                           as description,
+        cast(a.mapping_id as numeric(20,4))                                        as metric_value,
+        cast(0 as numeric(20,4))                                                   as threshold,
+        not coalesce(a.created_at > s.since or a.updated_at > s.since
+                     or a.deleted_at > s.since, false)                             as passed,
+        case when a.deleted_at > s.since
+             then 'Deleted by ' || coalesce(a.deleted_by, '?') || ' on '
+                  || to_char(a.deleted_at, 'YYYY-MM-DD HH24:MI')
+                  || coalesce(': ' || a.delete_reason, '')
+             when a.created_at > s.since
+             then 'Added by ' || coalesce(a.created_by, '?') || ' on '
+                  || to_char(a.created_at, 'YYYY-MM-DD HH24:MI') || ', effective from '
+                  || cast(a.effective_from as {{ dbt.type_string() }})
+                  || coalesce(': ' || a.notes, '')
+             when a.updated_at > s.since
+             then 'Changed by ' || coalesce(a.updated_by, '?') || ' on '
+                  || to_char(a.updated_at, 'YYYY-MM-DD HH24:MI')
+                  || coalesce(', now effective to ' || cast(a.effective_to as {{ dbt.type_string() }}), '')
+             else null end                                                         as fail_reason
+    from {{ source('intake', 'account_map') }} a
+    cross join c33_since s
+    where a.deleted_at is null or a.deleted_at > s.since
 )
 
 select * from c05
@@ -642,3 +802,6 @@ union all select * from c27
 union all select * from c28
 union all select * from c29
 union all select * from c30
+union all select * from c31
+union all select * from c32
+union all select * from c33
