@@ -1,0 +1,79 @@
+# Partial rebuilds: one named selector per kind of change, so a change rebuilds
+# only what depends on it instead of the whole project. Each selector takes the
+# changed input and everything downstream of it, which always includes the
+# data_quality models, so the DQ page and the status banner stay current.
+#
+#   dbt build --selector after_mapping_change
+#
+# A full `dbt build` is still the safe default and is needed after a model
+# change. `dbt ls --selector <name>` lists what a selector will rebuild.
+
+selectors:
+
+  - name: after_tb_upload
+    description: A new or replaced trial balance uploaded through the tb_intake app.
+    definition:
+      method: source
+      value: intake
+      children: true
+
+  - name: after_mapping_change
+    description: An account mapped, remapped or end-dated in intake.account_map.
+    definition:
+      method: source
+      value: intake.account_map
+      children: true
+
+  - name: after_fx_rates
+    description: seeds/reference/fx_rate.csv changed.
+    definition:
+      method: fqn
+      value: fx_rate
+      children: true
+
+  - name: after_tax_rates
+    description: seeds/reference/tax_rate.csv changed.
+    definition:
+      method: fqn
+      value: tax_rate
+      children: true
+
+  - name: after_budget
+    description: The group or subsidiary budget file changed.
+    definition:
+      union:
+        - method: fqn
+          value: budget
+          children: true
+        - method: fqn
+          value: budget_subsidiary
+          children: true
+
+  - name: after_eliminations
+    description: seeds/reference/elimination_journal.csv changed.
+    definition:
+      method: fqn
+      value: elimination_journal
+      children: true
+
+  - name: after_debtors
+    description: seeds/reference/debtor_analysis.csv changed.
+    definition:
+      method: fqn
+      value: debtor_analysis
+      children: true
+
+  - name: dq_only
+    description: >
+      Only the Data Quality layer: the DQ catalog, block guide or external
+      results changed, or the checks need re-running without rebuilding marts.
+    definition:
+      union:
+        - method: tag
+          value: dq
+        - method: fqn
+          value: dq_test_catalog
+        - method: fqn
+          value: dq_block_guide
+        - method: fqn
+          value: dq_external_results

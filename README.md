@@ -246,6 +246,21 @@ dbt build
 
 To rebuild only the management P&L after editing its inputs: `dbt build --select int_report_pl+ rpt_group_pl`.
 
+**Partial rebuilds.** `selectors.yml` names one selector per kind of change. Each rebuilds the changed input and everything downstream of it, which always includes the Data Quality tables and the status banner:
+
+| Change | Command |
+|---|---|
+| New or replaced TB upload (tb_intake app) | `dbt build --selector after_tb_upload` |
+| Account mapped, remapped or end-dated | `dbt build --selector after_mapping_change` |
+| `fx_rate.csv` | `dbt build --selector after_fx_rates` |
+| `tax_rate.csv` | `dbt build --selector after_tax_rates` |
+| `budget.csv` / `budget_subsidiary.csv` | `dbt build --selector after_budget` |
+| `elimination_journal.csv` | `dbt build --selector after_eliminations` |
+| `debtor_analysis.csv` | `dbt build --selector after_debtors` |
+| DQ catalog or block guide text only | `dbt build --selector dq_only` |
+
+`dbt ls --selector <name>` lists what a selector will rebuild. A change to a model's SQL still needs a full `dbt build`.
+
 ---
 
 ## What the Power BI Engineer owns

@@ -103,7 +103,15 @@ select
     c.evidence,
     c.owner_preparer,
     c.owner_reviewer,
+    -- plain-English text for the Data Quality page (dashboard review item 20):
+    -- what the control checks, what to do when it fails, and what its block covers
+    c.plain_english,
+    c.if_it_fails,
+    b.block_order,
+    b.block_question,
+    b.block_summary,
     -- the build that produced this row; history in data_quality.dq_run_log
     cast('{{ invocation_id }}' as {{ dbt.type_string() }})   as run_id
 from unioned u
 left join {{ ref('dq_test_catalog') }} c on c.test_id = u.test_id
+left join {{ ref('dq_block_guide') }} b on b.block = c.block

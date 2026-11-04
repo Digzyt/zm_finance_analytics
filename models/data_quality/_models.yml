@@ -2,6 +2,19 @@ version: 2
 
 models:
 
+  - name: dq_test_results
+    description: >
+      One row per control, the table behind the Data Quality page. Carries the
+      plain-English text for the page (dashboard review item 20): plain_english
+      says what the control checks, if_it_fails what to do when it fails, both
+      from dq_test_catalog; block_question / block_summary describe each of the
+      four blocks, from dq_block_guide. Sort blocks by block_order.
+    columns:
+      - name: plain_english
+        tests: [not_null]
+      - name: block_summary
+        tests: [not_null]
+
   - name: dq_status_banner
     description: >
       One row per reporting period: the state of the data behind the dashboard,

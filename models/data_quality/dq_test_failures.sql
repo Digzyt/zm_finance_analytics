@@ -28,6 +28,8 @@ select
     e.threshold,
     e.fail_reason,
     c.exception_codes,
+    c.plain_english,
+    c.if_it_fails,
     -- the build that produced this row; history in data_quality.dq_run_log
     cast('{{ invocation_id }}' as {{ dbt.type_string() }}) as run_id
 from {{ ref('dq_test_evaluations') }} e
