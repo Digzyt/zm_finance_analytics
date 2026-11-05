@@ -42,6 +42,37 @@ models:
           combination_of_columns: [company_name, period, local_account_no]
           quote_columns: true
 
+  - name: rpt_earnings_listing
+    description: >
+      The group Earnings Listing, final for Power BI: revenue by client,
+      department and sector, one row per listing line and month. A separate
+      dataset from the trial balance, so it does not feed the statements. LINE
+      grain, so aggregate in Power BI; there is no natural key. Rows with
+      period_basis 'ytd' are year-to-date figures held in the listing's own
+      period: they sum correctly to year to date but do not form a monthly trend.
+      Uganda is equity-accounted, so filter on consolidation_method to match the
+      group's consolidated revenue. Private individuals are masked: client_name
+      reads 'Individual client', so those rows group as one client in rankings.
+    columns:
+      - name: period
+        tests: [not_null]
+      - name: period_basis
+        tests:
+          - accepted_values:
+              values: ['month', 'ytd']
+      - name: company_name
+        tests: [not_null]
+      - name: line_label
+        description: The statement line's label; a gap means revenue_line is not a statement line.
+        tests: [not_null]
+      - name: department
+        tests: [not_null]
+      - name: fx_rate_average
+        description: The year-to-date average rate at the listing's as-at period, the rate the listing's own KES figures use.
+        tests: [not_null]
+      - name: amount_kes
+        tests: [not_null]
+
   - name: rpt_debtor_analysis
     description: >
       The client-grain debtor analysis, final for Power BI — one row per

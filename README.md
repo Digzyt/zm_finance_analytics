@@ -257,6 +257,7 @@ To rebuild only the management P&L after editing its inputs: `dbt build --select
 | `budget.csv` / `budget_subsidiary.csv` | `dbt build --selector after_budget` |
 | `elimination_journal.csv` | `dbt build --selector after_eliminations` |
 | `debtor_analysis.csv` | `dbt build --selector after_debtors` |
+| `earnings_listing.csv` | `dbt build --selector after_earnings` |
 | DQ catalog or block guide text only | `dbt build --selector dq_only` |
 
 `dbt ls --selector <name>` lists what a selector will rebuild. A change to a model's SQL still needs a full `dbt build`.

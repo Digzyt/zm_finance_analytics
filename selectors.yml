@@ -63,6 +63,13 @@ selectors:
       value: debtor_analysis
       children: true
 
+  - name: after_earnings
+    description: seeds/reference/earnings_listing.csv changed.
+    definition:
+      method: fqn
+      value: earnings_listing
+      children: true
+
   - name: dq_only
     description: >
       Only the Data Quality layer: the DQ catalog, block guide or external

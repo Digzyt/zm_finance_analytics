@@ -123,6 +123,46 @@ seeds:
       - name: client_name
         tests: [not_null]
 
+  - name: earnings_listing
+    description: >
+      The group Earnings Listing: revenue by client, department and sector, one
+      row per listing line and month, in each entity's FUNCTIONAL currency with
+      income positive. Replaced whole by Scripts/extract_earnings_listing.py from
+      each year-to-date listing; do not hand-edit. A separate dataset from the
+      trial balance, consumed by stg_earnings_listing -> rpt_earnings_listing.
+      Private individuals are masked: client_name reads 'Individual client' and
+      document_ref is blank; source_sheet and source_row lead back to the raw file.
+    config:
+      column_types:
+        period: varchar
+        period_basis: varchar
+        company_name: varchar
+        revenue_line: varchar
+        department: varchar
+        division: varchar
+        sector: varchar
+        client_name: varchar
+        customer_type: varchar
+        business_type: varchar
+        insurer_name: varchar
+        class_of_business: varchar
+        description: varchar
+        document_ref: varchar
+        currency: varchar
+        premium_local: numeric(20,4)
+        amount_local: numeric(20,4)
+        source_sheet: varchar
+        source_row: integer
+    columns:
+      - name: period
+        tests: [not_null]
+      - name: company_name
+        tests: [not_null]
+      - name: revenue_line
+        tests: [not_null]
+      - name: amount_local
+        tests: [not_null]
+
   # --- bronze (per-entity raw — replaced by Fabric tables at switch time) ---
   - name: gl_entry_zaac
     description: "BC Table 17 (G/L Entry) for ZAAC, loaded from workbook for the demo."
