@@ -786,6 +786,42 @@ c33 as (
     from {{ source('intake', 'account_map') }} a
     cross join c33_since s
     where a.deleted_at is null or a.deleted_at > s.since
+),
+
+-- ---- C-34  Earnings Listing ties to TB income by month -----------------------
+-- Per entity-month, in local currency, the listing's revenue against the month's
+-- movement in TB income (rpt_earnings_tb_recon). The listing's YTD-only figures
+-- have no month, so they do not count here; the reason shows the YTD gap, which
+-- includes them. Reported, never adjusted. Uganda is equity-accounted and has no
+-- TB, so it is out of scope. The floor absorbs source rounding.
+c34_entity as (
+    select company_name, period, max(currency) as currency,
+           sum(listing_month_local) as listing_local,
+           sum(tb_month_local)      as tb_local,
+           sum(ytd_diff_local)      as ytd_gap_local
+    from {{ ref('rpt_earnings_tb_recon') }}
+    where consolidation_method <> 'Equity'
+    group by company_name, period
+),
+c34 as (
+    select
+        cast('C-34' as {{ dbt.type_string() }})                                    as test_id,
+        j.period,
+        cast('entity-period' as {{ dbt.type_string() }})                           as unit_type,
+        cast(j.company_name || ' ' || j.period as {{ dbt.type_string() }})         as unit_key,
+        cast(j.company_name as {{ dbt.type_string() }})                            as entity,
+        cast('Earnings Listing ties to TB income by month' as {{ dbt.type_string() }}) as description,
+        cast(round(j.listing_local - j.tb_local, 4) as numeric(20,4))              as metric_value,
+        cast(round(greatest(10, 0.0001 * abs(j.tb_local)), 4) as numeric(20,4))    as threshold,
+        abs(j.listing_local - j.tb_local) <= greatest(10, 0.0001 * abs(j.tb_local)) as passed,
+        case when abs(j.listing_local - j.tb_local) > greatest(10, 0.0001 * abs(j.tb_local))
+             then 'Listing ' || round(cast(j.listing_local as numeric(20,2)), 0)
+                  || ' vs TB movement ' || round(cast(j.tb_local as numeric(20,2)), 0)
+                  || ' ' || j.currency || ': month difference '
+                  || round(cast(j.listing_local - j.tb_local as numeric(20,2)), 0)
+                  || ', YTD difference ' || round(cast(j.ytd_gap_local as numeric(20,2)), 0)
+             else null end                                                         as fail_reason
+    from c34_entity j
 )
 
 select * from c05
@@ -805,3 +841,4 @@ union all select * from c30
 union all select * from c31
 union all select * from c32
 union all select * from c33
+union all select * from c34
