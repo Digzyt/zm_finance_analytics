@@ -33,3 +33,44 @@ models:
         tests:
           - accepted_values:
               values: ['OK', 'REVIEW']
+
+  - name: dq_alert_runs
+    description: >
+      One row per build that re-ran the data quality checks: run_id, built_at
+      and how many units failed. History, appended each build and never rebuilt
+      (full_refresh = false). dq_alerts uses it to find the previous build.
+    columns:
+      - name: run_id
+        tests: [not_null, unique]
+
+  - name: dq_failure_history
+    description: >
+      Every failed check unit for every build (dq_test_failures keeps only the
+      latest). History, appended each build and never rebuilt
+      (full_refresh = false). About 800 rows a build.
+    columns:
+      - name: run_id
+        tests: [not_null]
+
+  - name: dq_alerts
+    description: >
+      What changed in the data quality checks since the previous build, routed
+      to the people who should hear about it. One row per changed check unit
+      per recipient. alert_status is new, worsened, ongoing, resolved or
+      baseline (no earlier build to compare with, so nothing is sent).
+      triggers_alert (new or worsened) is what makes Scripts/send_dq_alerts.py
+      send a recipient a summary. Recipients come from the dq_alert_routing
+      seed, which holds placeholder names until the real owners are agreed.
+    columns:
+      - name: alert_status
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['new', 'worsened', 'ongoing', 'resolved', 'baseline']
+      - name: recipient_email
+        description: Null when no route matches. The test flags any alert that would go to no one.
+        tests:
+          - not_null:
+              config:
+                where: "triggers_alert"

@@ -72,8 +72,9 @@ selectors:
 
   - name: dq_only
     description: >
-      Only the Data Quality layer: the DQ catalog, block guide or external
-      results changed, or the checks need re-running without rebuilding marts.
+      Only the Data Quality layer: the DQ catalog, block guide, external
+      results or alert routing changed, or the checks need re-running without
+      rebuilding marts.
     definition:
       union:
         - method: tag
@@ -84,3 +85,5 @@ selectors:
           value: dq_block_guide
         - method: fqn
           value: dq_external_results
+        - method: fqn
+          value: dq_alert_routing

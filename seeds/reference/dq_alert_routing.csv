@@ -1,0 +1,17 @@
+route_id,recipient_name,recipient_email,cc_email,role,entity,block,min_severity,active,notes
+R01,Karithi,karithi@qivolabs.com,karithi@qivolabs.com,Overview,*,*,Medium,true,Goes to Karithi until the Group finance lead is named. Every new or worsened Medium or High issue across the group
+R02,Karithi,karithi@qivolabs.com,karithi@qivolabs.com,Data,*,A. TB intake & integrity,Low,true,Goes to Karithi until the Data team is named. Trial balance loading and file checks
+R03,Karithi,karithi@qivolabs.com,karithi@qivolabs.com,Data,*,C. Translation & mapping,Low,true,Goes to Karithi until the Data team is named. FX and account mapping
+R04,Karithi,karithi@qivolabs.com,karithi@qivolabs.com,Consolidation,GROUP,*,Low,true,Goes to Karithi until the Consolidation team is named. Group-level checks
+R05,Karithi,karithi@qivolabs.com,karithi@qivolabs.com,Consolidation,ALL,*,Low,true,Goes to Karithi until the Consolidation team is named. Checks that span every entity
+R06,Karithi,karithi@qivolabs.com,karithi@qivolabs.com,Entity owner,C&P,*,Low,true,Goes to Karithi until the C&P finance owner is named.
+R07,Karithi,karithi@qivolabs.com,karithi@qivolabs.com,Entity owner,DRC,*,Low,true,Goes to Karithi until the DRC finance owner is named.
+R08,Karithi,karithi@qivolabs.com,karithi@qivolabs.com,Entity owner,MALAWI,*,Low,true,Goes to Karithi until the Malawi finance owner is named.
+R09,Karithi,karithi@qivolabs.com,karithi@qivolabs.com,Entity owner,MENA,*,Low,true,Goes to Karithi until the MENA finance owner is named.
+R10,Karithi,karithi@qivolabs.com,karithi@qivolabs.com,Entity owner,NIGERIA,*,Low,true,Goes to Karithi until the Nigeria finance owner is named.
+R11,Karithi,karithi@qivolabs.com,karithi@qivolabs.com,Entity owner,RWANDA,*,Low,true,Goes to Karithi until the Rwanda finance owner is named.
+R12,Karithi,karithi@qivolabs.com,karithi@qivolabs.com,Entity owner,ZAAC,*,Low,true,Goes to Karithi until the ZAAC finance owner is named.
+R13,Karithi,karithi@qivolabs.com,karithi@qivolabs.com,Entity owner,ZAMRE,*,Low,true,Goes to Karithi until the ZAMRE finance owner is named.
+R14,Karithi,karithi@qivolabs.com,karithi@qivolabs.com,Entity owner,ZARIB,*,Low,true,Goes to Karithi until the ZARIB finance owner is named.
+R15,Karithi,karithi@qivolabs.com,karithi@qivolabs.com,Entity owner,ZATL,*,Low,true,Goes to Karithi until the ZATL finance owner is named.
+R16,Karithi,karithi@qivolabs.com,karithi@qivolabs.com,Entity owner,ZHL,*,Low,true,Goes to Karithi until the ZHL finance owner is named.

@@ -406,3 +406,29 @@ progress), so this is part of the monthly pack, not a system feed.
 - Non-numeric cells in a numeric column are read as NULL and reported in the dry run's
   data-quality notes (the template has leaked labels like 'IPMI' and working notes like
   'whtax' into the `Collections` column on a few rows).
+
+---
+
+## `send_dq_alerts.py` - data quality alerts after a build
+
+Run after `dbt build`. Reads `data_quality.dq_alerts` and writes each person a short summary
+of the checks in their area that are **new or worse** since the previous build, with
+still-open High items and fixed items as counts. Nobody with nothing new or worse gets one.
+Who gets what is `seeds/reference/dq_alert_routing.csv` (placeholder recipients until the
+real owners are agreed; edit it and run `dbt build --selector dq_only`).
+
+```bash
+dbt build
+python Scripts/send_dq_alerts.py              # dry run: .eml files + alert_log.csv in Scripts/out/dq_alerts
+```
+
+- **Email.** Default is a dry run (.eml files only). `--test-to you@...` sends every summary to one address;
+  `--send` sends for real, copying each route's `cc_email`. Sent through Zoho (qivolabs.com mail):
+  set `DQ_SMTP_USER` and `DQ_SMTP_PASSWORD` (a Zoho app-specific password); `DQ_SMTP_HOST`,
+  `DQ_SMTP_PORT` and `DQ_ALERT_FROM` have defaults. each summary links to the ZM Finance
+  reports in Power BI (`DQ_REPORT_URL` overrides the link). Addresses still on `@example.com` placeholders are never sent to.
+- **Recipients:** every route goes to Karithi until the area owners are named (see `notes`).
+- **Not done yet:** running this automatically after each build. For now run it by hand after `dbt build`.
+- The first build after `dq_alerts` is deployed is the **baseline**: nothing to compare with, so nothing is written.
+- `alert_log.csv` records every summary; a person is never given the same build twice.
+- History lives in `dq_alert_runs` and `dq_failure_history`, appended each build and kept by `--full-refresh`.
