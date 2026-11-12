@@ -74,3 +74,16 @@ models:
           - not_null:
               config:
                 where: "triggers_alert"
+
+  - name: dq_failure_context
+    description: >
+      The facts behind each failed check unit (one row per dq_test_failures
+      row), so an alert can say what is wrong, why and what to do: the account
+      behind a C-29 category gap and the client category it pairs with, the
+      unmapped accounts behind C-20 / C-22 / C-28, whether a C-28 difference is
+      exactly the unmapped balance, and the revenue lines driving a C-34 gap.
+      issue_key groups the same issue across months. The client's TB tab has no
+      account codes, so only our side's accounts can be named.
+    columns:
+      - name: unit_key
+        tests: [not_null]

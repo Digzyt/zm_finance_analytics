@@ -22,6 +22,10 @@
 -- summary. Resolved items and still-open High items ride along in a summary
 -- someone is already getting, so a build with no new problems sends nothing.
 --
+-- The facts behind each failure (the account behind a gap, the category it
+-- pairs with, the unmapped accounts) come from dq_failure_context, so the
+-- summary can say what is wrong, why, and what to do.
+--
 -- Routing comes from the dq_alert_routing seed: a recipient matches on entity
 -- ('*' for any), block ('*' for any) and a minimum severity. cc_email is copied
 -- on that recipient's summary (blank for none; several separated by ';'). A changed unit
@@ -97,6 +101,8 @@ select
     r.recipient_email,
     r.cc_email,
     r.role                                                            as recipient_role,
+    r.entity                                                          as route_entity,
+    r.block                                                           as route_block,
 
     c.test_id,
     c.block,
@@ -112,9 +118,35 @@ select
     c.fail_reason,
     k.plain_english,
     k.if_it_fails,
-    k.owner_preparer                                                   as action_owner
+    k.owner_preparer                                                   as action_owner,
+
+    -- the facts behind the failure (latest build only; a resolved unit has none)
+    coalesce(x.issue_key, replace(c.unit_key, c.period, ''))          as issue_key,
+    x.amount_kes,
+    x.category,
+    x.partner_category,
+    coalesce(x.is_secondary, false)                                    as is_secondary,
+    x.partner_line_count,
+    x.partner_line_label,
+    x.category_line_count,
+    x.account_no,
+    x.account_description,
+    x.account_line_label,
+    x.account_kes,
+    coalesce(x.account_exact, false)                                   as account_exact,
+    x.account_local,
+    x.functional_ccy,
+    x.unmapped_count,
+    x.unmapped_kes,
+    x.unmapped_accounts,
+    x.linked_unmapped_kes,
+    x.earnings_currency,
+    x.earnings_top_lines
 
 from compared c
+left join {{ ref('dq_failure_context') }} x
+       on x.test_id  = c.test_id
+      and x.unit_key = c.unit_key
 -- a severity outside High / Medium / Low ranks as High, so it is never dropped
 left join severity_rank s
        on s.severity = c.severity

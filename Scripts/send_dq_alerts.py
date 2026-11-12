@@ -2,12 +2,18 @@
 """send_dq_alerts.py — one data quality summary per person, after each build.
 
 Reads data_quality.dq_alerts (built by dbt) and writes each recipient a short
-summary of what changed in their area since the previous build:
+summary of their area, in tables, with new issues kept apart from recurring
+ones:
 
-    New          fails now, did not fail last build
-    Worse        failed both times, and the gap grew
-    Still open   High severity items that were already failing (count only)
-    Fixed        failed last build, passes now (count only)
+    New          fails now, did not fail last build (worse ones are flagged)
+    Recurring    already failing at the last build
+    Fixed        failed last build, passes now
+
+Each issue is one row: the entity, the month(s), what is wrong, why, and what
+to do, with the amount in KES. The same issue across several months is one row.
+The why comes from dq_failure_context: the account behind a gap, the category
+the client files it under, the unmapped accounts. The tables show the largest
+issues; the rest are in the attached CSV ("read more").
 
 A recipient gets a summary only when they have something new or worse, so a
 build with no new problems sends nothing. Who gets what is the
@@ -67,7 +73,6 @@ REPORT_URL = ("https://app.powerbi.com/groups/77239198-ebd2-43dc-bf6d-940f3f0872
 # ZM Finance reports, Home page. The Data Quality Control page is hidden in the
 # published report, so a link to it does not open; switch to it once it is shown.
 DRY_RUN_SENDER = "Finance data checks <finance.data.checks@example.com>"
-MAX_UNITS_PER_CHECK = 10
 SEVERITY_ORDER = {"High": 0, "Medium": 1, "Low": 2}
 LOG_FIELDS = ["logged_at", "run_id", "built_at", "recipient_email", "recipient_name", "cc",
               "new", "worsened", "still_open_high", "resolved", "mode", "file", "error"]
@@ -96,7 +101,15 @@ def smtp_connect(s):
     import ssl
     server = smtplib.SMTP(s["host"], s["port"], timeout=30)
     server.starttls(context=ssl.create_default_context())
-    server.login(s["user"], s["password"])
+    try:
+        server.login(s["user"], s["password"])
+    except smtplib.SMTPAuthenticationError as e:
+        server.quit()
+        sys.exit(f"The mail server ({s['host']}) refused the sign-in for {s['user']}: {e.smtp_code} "
+                 f"{e.smtp_error.decode(errors='replace')}.\n"
+                 "Use a Zoho app-specific password (Zoho Accounts > Security > App Passwords), not the "
+                 "normal one. If that also fails, try DQ_SMTP_HOST=smtp.zoho.com, or ask the Zoho admin "
+                 "to allow SMTP access for this account. Nothing was sent.")
     return server
 
 
@@ -124,153 +137,377 @@ def load_csv(path):
     return rows
 
 
-def fmt_num(x):
+EAT = dt.timezone(dt.timedelta(hours=3), "EAT")   # builds are stamped in UTC; readers are in Nairobi
+MAX_NEW_ROWS = 15
+MAX_RECURRING_ROWS = 10
+STATUS_LABEL = {"new": "new", "worsened": "worse", "ongoing": "recurring", "resolved": "fixed"}
+
+
+# ---- values ------------------------------------------------------------------
+
+def num(x):
     if x in (None, ""):
-        return ""
+        return None
     try:
-        return f"{float(x):,.2f}"
+        return float(x)
     except (TypeError, ValueError):
-        return str(x)
+        return None
 
 
-def fmt_time(x):
-    if not x:
-        return "unknown"
+def flag(x):
+    return x is True or str(x).lower() in ("true", "t", "1")
+
+
+def short(x, signed=True):
+    """5239779 -> 5.24m; -55418196.7 -> -55.4m; 1270000000 -> 1.27bn."""
+    v = num(x)
+    if v is None:
+        return ""
+    a = abs(v)
+    if a >= 1e9:
+        s = f"{a / 1e9:.2f}bn"
+    elif a >= 1e6:
+        s = f"{a / 1e6:.3g}m" if a < 1e8 else f"{a / 1e6:.0f}m"
+    elif a >= 1e3:
+        s = f"{a / 1e3:.3g}k" if a < 1e5 else f"{a / 1e3:.0f}k"
+    else:
+        s = f"{a:,.0f}"
+    return ("-" if v < 0 and signed else "") + s
+
+
+def humanize(text):
+    """Shorten every long number in a check's own wording: 183111367 -> 183m."""
+    return re.sub(r"-?\d{4,}(?:\.\d+)?", lambda m: short(m.group()), text or "")
+
+
+def as_time(x):
     if isinstance(x, str):
         try:
             x = dt.datetime.fromisoformat(x)
         except ValueError:
-            return x
-    return x.strftime("%d %b %Y %H:%M")
+            return None
+    if not isinstance(x, dt.datetime):
+        return None
+    if x.tzinfo is None:
+        x = x.replace(tzinfo=dt.timezone.utc)
+    return x.astimezone(EAT)
 
 
-def by_check(rows):
-    """Group unit rows by check, highest severity first."""
-    groups = collections.defaultdict(list)
-    for r in rows:
-        groups[r["test_id"]].append(r)
-    return sorted(groups.items(),
-                  key=lambda kv: (SEVERITY_ORDER.get(kv[1][0]["severity"], 0), kv[0]))
+def fmt_time(x):
+    t = as_time(x)
+    return t.strftime("%a %d %b %Y, %H:%M EAT") if t else "unknown"
 
 
-def unit_line(r, status):
-    where = " ".join(x for x in (r.get("entity"), r.get("period")) if x)
-    text = r.get("fail_reason") or r.get("unit_key")
-    if status == "worsened":
-        text += f" (was {fmt_num(r.get('previous_metric_value'))}, now {fmt_num(r.get('metric_value'))})"
-    return f"{where}: {text}" if where else text
+def month(p):
+    try:
+        return dt.date(int(p[:4]), int(p[5:7]), 1).strftime("%b %Y")
+    except (TypeError, ValueError):
+        return p or ""
+
+
+def month_span(periods):
+    """['2026-01'..'2026-06'] -> 'Jan-Jun 2026'; gaps listed: 'Jan, Mar, Apr 2026'."""
+    ps = sorted({p for p in periods if p})
+    if not ps:
+        return ""
+    if len(ps) == 1:
+        return month(ps[0])
+    idx = [int(p[:4]) * 12 + int(p[5:7]) for p in ps]
+    if idx == list(range(idx[0], idx[0] + len(idx))):
+        a, b = month(ps[0]).split(), month(ps[-1]).split()
+        return f"{a[0]}-{b[0]} {b[1]}" if a[1] == b[1] else f"{month(ps[0])}-{month(ps[-1])}"
+    if len({p[:4] for p in ps}) == 1:
+        return ", ".join(month(p).split()[0] for p in ps) + " " + ps[0][:4]
+    return ", ".join(month(p) for p in ps)
+
+
+# ---- what is wrong, why, what to do -------------------------------------------
+
+def explain(r):
+    """(issue, cause, action) in plain words, from the facts in dq_failure_context."""
+    t = r["test_id"]
+    amt = num(r.get("amount_kes"))
+    acct = " ".join(x for x in (r.get("account_no"), r.get("account_description")) if x)
+    todo = r.get("if_it_fails") or ""
+
+    if t == "C-29":
+        cat, partner = r.get("category") or "", r.get("partner_category")
+        side = "higher" if (amt or 0) > 0 else "lower"
+        issue = f"{cat}: ours is {short(abs(amt or 0))} KES {side} than the client's TB"
+        if partner:
+            # name our account only when it explains a real share of the gap
+            if acct and not flag(r.get("account_exact")) and abs(num(r.get("account_kes")) or 0) < 0.1 * abs(amt or 0):
+                acct = ""
+            if acct and flag(r.get("account_exact")):
+                cause = (f"{acct} ({short(r.get('account_kes'))}) is mapped to {r.get('account_line_label') or cat}; "
+                         f"the client files the same amount under {partner}.")
+            elif acct:
+                cause = (f"The client files this amount under {partner}. Largest of our accounts in {cat}: "
+                         f"{acct} ({short(r.get('account_kes'))}).")
+            else:
+                cause = f"The same amount sits in {partner} in the client's TB."
+            n = int(num(r.get("partner_line_count")) or 0)
+            target = acct.split()[0] if acct else f"the accounts behind it"
+            if n == 0:
+                action = (f"None of our statement lines rolls up to {partner}. Finance to decide: add one, "
+                          f"or accept the client's classification.")
+            elif n == 1:
+                action = f"Re-map {target} to {r.get('partner_line_label')}, or confirm the client's classification."
+            else:
+                action = f"Re-map {target} to a line under {partner}, or confirm the client's classification."
+        elif cat == "(unmapped)":
+            cause = f"Accounts with a balance but no mapping: {r.get('unmapped_accounts') or 'see C-20'}."
+            action = "Map them in the Account map screen."
+        elif (amt or 0) > 0:
+            client_has = "nothing" if "nothing in this category" in (r.get("fail_reason") or "") else "less"
+            cause = (f"{acct} ({short(r.get('account_kes'))}) is mapped to {r.get('account_line_label') or cat}"
+                     f"{', which is the whole gap' if flag(r.get('account_exact')) else ''}; "
+                     f"the client's TB has {client_has} in {cat}.") if acct else \
+                    f"The client's TB has less in {cat} than we do."
+            action = "Find where the client files it and re-map to match, or confirm the classification with Finance."
+        else:
+            if int(num(r.get("category_line_count")) or 0) == 0:
+                cause = f"None of our statement lines rolls up to {cat}."
+                action = f"Finance to decide whether to add a line for {cat}, and which accounts belong in it."
+            else:
+                cause = f"The client has more in {cat} than we do, and no other category is off by the same amount."
+                action = f"Find the client's accounts in {cat} and check how we map them."
+        return issue, cause, action
+
+    if t == "C-28":
+        what = (r.get("fail_reason") or "").split(":")[0] or "A statement total does not tie"
+        issue = f"{what}: difference {short(amt)} KES"
+        if num(r.get("linked_unmapped_kes")) is not None:
+            return (issue, f"It is the unmapped balance: {r.get('unmapped_accounts')} "
+                           f"({short(r.get('unmapped_kes'))}) has no mapping.",
+                    "Map it in the Account map screen; the total then ties.")
+        return (issue, "Usually an account classified differently from the client: see this month's "
+                       "TB category lines (C-29).", todo)
+
+    if t == "C-22":
+        return (f"{short(amt)} KES of unmapped balance is hidden in the translation difference",
+                f"No mapping for: {r.get('unmapped_accounts') or 'see C-20'}.",
+                "Map them in the Account map screen.")
+
+    if t == "C-20":
+        ccy = r.get("functional_ccy") or ""
+        local = f"{short(r.get('account_local'))} {ccy}".strip()
+        kes = f" ({short(r.get('account_kes'))} KES)" if ccy and ccy != "KES" else ""
+        return (f"{acct} has a balance of {local}{kes} but no mapping",
+                "Not in the account map, so it reaches no statement line.",
+                "Map it in the Account map screen.")
+
+    if t == "C-34":
+        lines = humanize(r.get("earnings_top_lines") or "")
+        m = re.search(r"Listing (-?[\d.]+) vs TB movement (-?[\d.]+) (\w+): month difference (-?[\d.]+), "
+                      r"YTD difference (-?[\d.]+)", r.get("fail_reason") or "")
+        if m:
+            listing, tb, ccy, diff, ytd = m.groups()
+            issue = (f"{month(r.get('period'))}: listing {short(listing)} vs TB {short(tb)} {ccy}, "
+                     f"gap {short(diff)}" + (f"; year-to-date gap {short(ytd)}" if abs(num(ytd) or 0) >= 1 else ""))
+        else:
+            issue = humanize(r.get("fail_reason"))
+        return (issue,
+                f"Largest gaps by revenue line: {lines}." if lines else "",
+                "Check these lines against the month's TB postings; raise any gap that is not timing with Finance.")
+
+    return humanize(r.get("fail_reason")), "", todo
+
+
+# ---- grouping ------------------------------------------------------------------
+
+def area_name(rows):
+    routes = {(r.get("route_entity") or "*", r.get("route_block") or "*") for r in rows}
+    if ("*", "*") in routes:
+        return "Group overview, all entities"
+    ents = sorted({e for e, b in routes if e != "*"})
+    blocks = sorted({b.split(". ", 1)[-1] for e, b in routes if e == "*" and b != "*"})
+    parts = ents + [f"{b} checks" for b in blocks]
+    return ", ".join(parts) or "Your checks"
+
+
+def issue_groups(units, statuses):
+    """One entry per issue (check + entity + issue key), latest month first."""
+    g = collections.defaultdict(list)
+    for r in units:
+        if r["alert_status"] in statuses and not flag(r.get("is_secondary")):
+            g[(r["test_id"], r.get("entity") or "", r.get("issue_key") or r["unit_key"])].append(r)
+    out = []
+    for key, rs in g.items():
+        rs.sort(key=lambda r: r.get("period") or "")
+        out.append(dict(key=key, rows=rs, head=rs[-1]))
+    out.sort(key=lambda x: (SEVERITY_ORDER.get(x["head"]["severity"], 0),
+                            -abs(num(x["head"].get("amount_kes")) or 0), x["key"]))
+    return out
+
+
+# ---- rendering -----------------------------------------------------------------
+
+CSS_TABLE = "border-collapse:collapse;width:100%;font-size:13px;margin:6px 0 4px"
+CSS_TH = "text-align:left;background:#1f2a44;color:#fff;padding:6px 8px;font-weight:600"
+CSS_TD = "border-bottom:1px solid #e3e6ec;padding:6px 8px;vertical-align:top"
+SEV_COLOUR = {"High": "#b42318", "Medium": "#b54708", "Low": "#475467"}
+
+
+def table_html(groups, limit, also_open):
+    head = ["Entity", "Month", "Issue", "Why", "Action", "KES"]
+    h = [f'<table style="{CSS_TABLE}"><tr>' + "".join(
+        f'<th style="{CSS_TH}{";text-align:right" if c == "KES" else ""}">{c}</th>' for c in head) + "</tr>"]
+    for g in groups[:limit]:
+        r = g["head"]
+        issue, cause, action = explain(r)
+        months = month_span(x.get("period") for x in g["rows"])
+        earlier = also_open.get(g["key"])
+        if earlier:
+            months += f'<br><span style="color:#667085">also open {month_span(earlier)}</span>'
+        sev = r.get("severity") or ""
+        check = (f'<span style="color:{SEV_COLOUR.get(sev, "#475467")};font-size:11px;font-weight:600">'
+                 f'{escape(sev.upper())}</span> <span style="color:#667085;font-size:11px">'
+                 f'{escape(r["test_id"])} {escape(r.get("title") or "")}</span><br>')
+        worse = ""
+        if r["alert_status"] == "worsened":
+            worse = (f'<br><span style="color:#b42318">Worse: was {escape(short(r.get("previous_metric_value")))}, '
+                     f'now {escape(short(r.get("metric_value")))}</span>')
+        h.append("<tr>" + "".join([
+            f'<td style="{CSS_TD};white-space:nowrap"><b>{escape(r.get("entity") or "")}</b></td>',
+            f'<td style="{CSS_TD};white-space:nowrap">{months}</td>',
+            f'<td style="{CSS_TD}">{check}{escape(issue)}{worse}</td>',
+            f'<td style="{CSS_TD}">{escape(cause)}</td>',
+            f'<td style="{CSS_TD}">{escape(action)}</td>',
+            f'<td style="{CSS_TD};text-align:right;white-space:nowrap">{escape(short(r.get("amount_kes")))}</td>',
+        ]) + "</tr>")
+    h.append("</table>")
+    if len(groups) > limit:
+        h.append(f'<p style="margin:2px 0 14px;font-size:13px"><b>Read more:</b> {len(groups) - limit} more '
+                 f'in the attached list, largest first.</p>')
+    return "\n".join(h)
+
+
+def table_text(groups, limit, also_open):
+    out = []
+    for g in groups[:limit]:
+        r = g["head"]
+        issue, cause, action = explain(r)
+        months = month_span(x.get("period") for x in g["rows"])
+        if also_open.get(g["key"]):
+            months += f" (also open {month_span(also_open[g['key']])})"
+        out.append(f"- {r.get('entity')} | {months} | {r.get('severity')} | {r['test_id']} {r.get('title') or ''}")
+        out.append(f"    Issue:  {issue}" + (f"  [KES {short(r.get('amount_kes'))}]" if r.get("amount_kes") not in (None, "") else ""))
+        if cause:
+            out.append(f"    Why:    {cause}")
+        if action:
+            out.append(f"    Action: {action}")
+    if len(groups) > limit:
+        out.append(f"  Read more: {len(groups) - limit} more in the attached list.")
+    return out
 
 
 def render(name, rows, run, report_url):
-    """Plain text and HTML bodies for one recipient."""
+    """Subject, plain text, HTML, counts and the CSV attachment for one recipient."""
     seen, units = set(), []
     for r in rows:                         # one row per unit, even if two routes matched
         k = (r["test_id"], r["unit_key"])
         if k not in seen:
             seen.add(k)
             units.append(r)
-    part = collections.defaultdict(list)
-    for r in units:
-        part[r["alert_status"]].append(r)
-    high_open = [r for r in part["ongoing"] if r["severity"] == "High"]
-    counts = dict(new=len(part["new"]), worsened=len(part["worsened"]),
-                  still_open_high=len(high_open), resolved=len(part["resolved"]))
+    area = area_name(rows)
 
-    entities = sorted({r["entity"] for r in part["new"] + part["worsened"] if r.get("entity")})
-    area = ", ".join(entities[:4]) + (" and others" if len(entities) > 4 else "")
-    bits = [f"{counts['new']} new"] if counts["new"] else []
-    if counts["worsened"]:
-        bits.append(f"{counts['worsened']} worse")
-    subject = f"Finance data checks: {' and '.join(bits)} issue{'s' if sum((counts['new'], counts['worsened'])) != 1 else ''}" \
-              + (f" ({area})" if area else "") + f", build of {fmt_time(run['built_at'])}"
+    new = issue_groups(units, {"new", "worsened"})
+    recurring_all = issue_groups(units, {"ongoing"})
+    fixed = issue_groups(units, {"resolved"})
+    shown_new = {g["key"] for g in new}
+    # an issue that is new this month but was already open in earlier months
+    also_open = {g["key"]: [x.get("period") for x in g["rows"]] for g in recurring_all if g["key"] in shown_new}
+    recurring = [g for g in recurring_all if g["key"] not in shown_new]
 
-    txt = [f"Hi {name},", "",
-           f"The finance data build of {fmt_time(run['built_at'])} found changes in the checks "
-           f"for your area since the build of {fmt_time(run['previous_built_at'])}.", ""]
-    html = [f"<p>Hi {escape(name)},</p>",
-            f"<p>The finance data build of <b>{escape(fmt_time(run['built_at']))}</b> found changes in "
-            f"the checks for your area since the build of {escape(fmt_time(run['previous_built_at']))}.</p>"]
+    counts = dict(new=sum(1 for g in new if g["head"]["alert_status"] == "new"),
+                  worsened=sum(1 for g in new if g["head"]["alert_status"] == "worsened"),
+                  still_open_high=sum(1 for g in recurring if g["head"]["severity"] == "High"),
+                  resolved=len(fixed))
+    open_total = len(new) + len(recurring)
+    data_to = month(max((u.get("period") or "" for u in units if u["alert_status"] != "resolved"), default=""))
+    built = as_time(run["built_at"])
+    day = built.strftime("%d %b") if built else ""
 
-    def detail(title, status, items):
-        if not items:
-            return
-        txt.append(f"{title.upper()} ({len(items)})")
-        html.append(f"<h3>{escape(title)} ({len(items)})</h3>")
-        for test_id, rs in by_check(items):
-            r0 = rs[0]
-            head = f"{test_id} {r0.get('title') or ''} [{r0['severity']}]"
-            txt.append(f"  {head}: {len(rs)} item{'s' if len(rs) != 1 else ''}")
-            html.append(f"<p><b>{escape(head)}</b>: {len(rs)} item{'s' if len(rs) != 1 else ''}<br>")
-            if r0.get("plain_english"):
-                txt.append(f"    What it checks: {r0['plain_english']}")
-                html.append(f"<i>What it checks:</i> {escape(r0['plain_english'])}<br>")
-            if r0.get("if_it_fails"):
-                txt.append(f"    What to do: {r0['if_it_fails']}")
-                html.append(f"<i>What to do:</i> {escape(r0['if_it_fails'])}<br>")
-            txt.append(f"    Who acts: {r0.get('action_owner') or 'not yet assigned'}")
-            html.append(f"<i>Who acts:</i> {escape(r0.get('action_owner') or 'not yet assigned')}</p><ul>")
-            shown = sorted(rs, key=lambda r: (r.get("entity") or "", r.get("period") or "", r["unit_key"]))
-            for r in shown[:MAX_UNITS_PER_CHECK]:
-                txt.append(f"    - {unit_line(r, status)}")
-                html.append(f"<li>{escape(unit_line(r, status))}</li>")
-            if len(rs) > MAX_UNITS_PER_CHECK:
-                more = len(rs) - MAX_UNITS_PER_CHECK
-                txt.append(f"    ...and {more} more in the attached list")
-                html.append(f"<li><i>...and {more} more in the attached list</i></li>")
-            html.append("</ul>")
-        txt.append("")
+    subject = (f"Finance data checks: {area}, {day}: {counts['new']} new"
+               + (f", {counts['worsened']} worse" if counts["worsened"] else "")
+               + f", {len(recurring)} recurring")
 
-    def tally(title, items):
-        if not items:
-            return
-        c = collections.Counter(f"{r['test_id']} {r.get('title') or ''}" for r in items)
-        txt.append(f"{title.upper()} ({len(items)})")
-        html.append(f"<h3>{escape(title)} ({len(items)})</h3><ul>")
-        for k, n in sorted(c.items()):
-            txt.append(f"  {k}: {n}")
-            html.append(f"<li>{escape(k)}: {n}</li>")
-        txt.append("")
-        html.append("</ul>")
+    # ---- HTML
+    tiles = [("New", counts["new"], "#b42318"), ("Worse", counts["worsened"], "#b54708"),
+             ("Recurring", len(recurring), "#475467"), ("Fixed", counts["resolved"], "#067647")]
+    tile_html = "".join(
+        f'<td style="padding:8px 14px;border:1px solid #e3e6ec;text-align:center">'
+        f'<div style="font-size:22px;font-weight:700;color:{c}">{n}</div>'
+        f'<div style="font-size:12px;color:#475467">{label}</div></td>' for label, n, c in tiles)
+    html = [
+        f'<div style="font-family:Segoe UI,Arial,sans-serif;color:#101828;max-width:1100px">',
+        f'<h2 style="margin:0 0 2px">Finance data checks: {escape(area)}</h2>',
+        f'<div style="color:#475467;font-size:13px">Build of {escape(fmt_time(run["built_at"]))} · '
+        f'data up to {escape(data_to)} · compared with the build of {escape(fmt_time(run["previous_built_at"]))}</div>',
+        f'<p style="margin:12px 0 4px">Hi {escape(name)}, <b>{open_total} issues are open</b> in your area: '
+        f'{counts["new"]} new, {counts["worsened"]} worse and {len(recurring)} recurring. '
+        f'{counts["resolved"]} were fixed since the last build.</p>',
+        f'<table style="border-collapse:collapse;margin:8px 0 16px"><tr>{tile_html}</tr></table>',
+    ]
+    if new:
+        html.append('<h3 style="margin:16px 0 4px">New since the last build</h3>')
+        html.append(table_html(new, MAX_NEW_ROWS, also_open))
+    if recurring:
+        html.append('<h3 style="margin:18px 0 4px">Recurring: still open from earlier builds</h3>')
+        html.append(table_html(recurring, MAX_RECURRING_ROWS, {}))
+    if fixed:
+        c = collections.Counter(f"{g['head']['test_id']} {g['head'].get('title') or ''}" for g in fixed)
+        html.append('<h3 style="margin:18px 0 4px">Fixed since the last build</h3><p style="font-size:13px">'
+                    + "; ".join(f"{escape(k)} ({n})" for k, n in sorted(c.items())) + "</p>")
+    link = f'<a href="{escape(report_url)}">Open the ZM Finance reports in Power BI</a> · ' if report_url else ""
+    html.append(f'<p style="font-size:13px;margin-top:18px">{link}Every issue, with full detail, is in the '
+                f'attached list.</p>')
+    html.append('<p style="font-size:12px;color:#667085">You get this because the alert routing table lists '
+                'you for this area. Amounts are in KES unless stated.</p></div>')
 
-    detail("New since the last build", "new", part["new"])
-    detail("Worse than the last build", "worsened", part["worsened"])
-    tally("Still open, High severity", high_open)
-    tally("Fixed since the last build", part["resolved"])
-
+    # ---- plain text
+    txt = [f"Finance data checks: {area}",
+           f"Build of {fmt_time(run['built_at'])}, data up to {data_to}",
+           "",
+           f"Hi {name}, {open_total} issues are open in your area: {counts['new']} new, "
+           f"{counts['worsened']} worse and {len(recurring)} recurring. {counts['resolved']} were fixed "
+           f"since the last build.", ""]
+    if new:
+        txt += ["NEW SINCE THE LAST BUILD"] + table_text(new, MAX_NEW_ROWS, also_open) + [""]
+    if recurring:
+        txt += ["RECURRING: STILL OPEN FROM EARLIER BUILDS"] + table_text(recurring, MAX_RECURRING_ROWS, {}) + [""]
+    if fixed:
+        txt += ["FIXED SINCE THE LAST BUILD"] + [f"  {g['head']['test_id']} {g['head'].get('entity')} "
+                                                f"{month_span(x.get('period') for x in g['rows'])}" for g in fixed] + [""]
     if report_url:
-        txt.append(f"Full detail is in the ZM Finance reports in Power BI: {report_url}")
-        html.append(f'<p>Full detail is in the <a href="{escape(report_url)}">ZM Finance reports</a> '
-                    f'in Power BI.</p>')
-    else:
-        txt.append("Full detail is in the ZM Finance reports in Power BI.")
-        html.append("<p>Full detail is in the ZM Finance reports in Power BI.</p>")
-    txt.append("Every item above, with its full detail, is in the attached list.")
-    html.append("<p>Every item above, with its full detail, is in the attached list.</p>")
-    txt.append("You get this because the alert routing table lists you for these areas.")
-    html.append("<p style='color:#666'>You get this because the alert routing table lists you for these areas.</p>")
-    return subject, "\n".join(txt), "\n".join(html), counts, attachment(units)
+        txt.append(f"Power BI: {report_url}")
+    txt.append("Every issue, with full detail, is in the attached list.")
+
+    return subject, "\n".join(txt), "\n".join(html), counts, attachment(new, recurring, fixed, also_open)
 
 
-ATTACH_FIELDS = ["alert_status", "test_id", "title", "severity", "block", "entity", "period",
-                 "unit_key", "metric_value", "previous_metric_value", "fail_reason", "if_it_fails"]
-ATTACH_ORDER = {"new": 0, "worsened": 1, "ongoing": 2, "resolved": 3}
+ATTACH_FIELDS = ["status", "severity", "entity", "months", "also_open", "check", "check_title", "issue",
+                 "why", "action", "amount_kes", "latest_month", "unit_key", "check_wording"]
 
 
-def attachment(units):
-    """CSV of every item the summary mentions: new, worse, High still open, fixed."""
+def attachment(new, recurring, fixed, also_open):
+    """CSV of every issue: new and worse first, then recurring, then fixed; largest first."""
     import io
-    keep = [r for r in units if r["alert_status"] in ("new", "worsened", "resolved")
-            or (r["alert_status"] == "ongoing" and r["severity"] == "High")]
-    keep.sort(key=lambda r: (ATTACH_ORDER.get(r["alert_status"], 9), r["test_id"],
-                             r.get("entity") or "", r.get("period") or "", r["unit_key"]))
     buf = io.StringIO()
-    w = csv.DictWriter(buf, fieldnames=ATTACH_FIELDS, extrasaction="ignore", lineterminator="\r\n")
+    w = csv.DictWriter(buf, fieldnames=ATTACH_FIELDS, lineterminator="\r\n")
     w.writeheader()
-    for r in keep:
-        row = {k: r.get(k) for k in ATTACH_FIELDS}
-        row["alert_status"] = {"ongoing": "still open", "resolved": "fixed",
-                               "worsened": "worse"}.get(row["alert_status"], row["alert_status"])
-        w.writerow(row)
+    for groups in (new, recurring, fixed):
+        for g in groups:
+            r = g["head"]
+            issue, cause, action = explain(r) if r["alert_status"] != "resolved" else (humanize(r.get("fail_reason")), "", "")
+            w.writerow(dict(status=STATUS_LABEL.get(r["alert_status"], r["alert_status"]),
+                            severity=r.get("severity"), entity=r.get("entity"),
+                            months=month_span(x.get("period") for x in g["rows"]),
+                            also_open=month_span(also_open.get(g["key"], [])),
+                            check=r["test_id"], check_title=r.get("title"), issue=issue, why=cause,
+                            action=action, amount_kes=r.get("amount_kes"), latest_month=r.get("period"),
+                            unit_key=r["unit_key"], check_wording=r.get("fail_reason")))
     return buf.getvalue().encode("utf-8-sig")             # BOM so Excel opens it cleanly
 
 
@@ -356,9 +593,10 @@ def main() -> int:
                 cc = [a for a in cc if not is_placeholder(a)]
             subject, text, html, counts, csv_bytes = render(name, rs, run, args.report_url)
             msg = EmailMessage()
-            msg["From"], msg["Subject"] = sender, subject
+            msg["From"] = sender
+            msg["Subject"] = f"[TEST for {email}] {subject}" if mode == "test" else subject
             if mode == "test":
-                msg["To"], msg["Subject"] = args.test_to, f"[TEST for {email}] {subject}"
+                msg["To"] = args.test_to
             else:
                 msg["To"] = f"{name} <{email}>"
                 if cc:
@@ -366,7 +604,7 @@ def main() -> int:
             msg.set_content(text)
             msg.add_alternative(f"<html><body style='font-family:Segoe UI,Arial,sans-serif'>{html}</body></html>",
                                 subtype="html")
-            built = fmt_time(run["built_at"]).replace(" ", "_").replace(":", "")
+            built = (as_time(run["built_at"]) or dt.datetime.now()).strftime("%d_%b_%Y_%H%M")
             msg.add_attachment(csv_bytes, maintype="text", subtype="csv",
                                filename=f"finance_data_checks_{built}.csv")
             fname = re.sub(r"[^a-z0-9]+", "_", email.lower()).strip("_") + f"_{str(run['run_id'])[:8]}.eml"
