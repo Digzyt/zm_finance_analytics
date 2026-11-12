@@ -260,10 +260,16 @@ def explain(r):
             action = "Map them in the Account map screen."
         elif (amt or 0) > 0:
             client_has = "nothing" if "nothing in this category" in (r.get("fail_reason") or "") else "less"
-            cause = (f"{acct} ({short(r.get('account_kes'))}) is mapped to {r.get('account_line_label') or cat}"
-                     f"{', which is the whole gap' if flag(r.get('account_exact')) else ''}; "
-                     f"the client's TB has {client_has} in {cat}.") if acct else \
-                    f"The client's TB has less in {cat} than we do."
+            share = abs(num(r.get("account_kes")) or 0) / abs(amt) if amt else 0
+            if acct and flag(r.get("account_exact")):
+                cause = (f"{acct} ({short(r.get('account_kes'))}) is mapped to {r.get('account_line_label') or cat}, "
+                         f"which is the whole gap; the client's TB has {client_has} in {cat}.")
+            elif acct and share >= 0.1:
+                cause = (f"The client's TB has {client_has} in {cat}. Largest of our accounts in it: "
+                         f"{acct} ({short(r.get('account_kes'))}).")
+            else:
+                cause = f"The client's TB has {client_has} in {cat} than we do." if client_has == "less" else \
+                        f"The client's TB has nothing in {cat}."
             action = "Find where the client files it and re-map to match, or confirm the classification with Finance."
         else:
             if int(num(r.get("category_line_count")) or 0) == 0:
@@ -326,18 +332,59 @@ def area_name(rows):
     return ", ".join(parts) or "Your checks"
 
 
+# Checks that raise one item per account: one row per entity in the email, with
+# the accounts themselves listed in the attachment.
+ENTITY_GROUPED = {"C-32", "C-25"}
+
+
+def c32_parts(r):
+    """(account, balance KES, mapped-to line) from a C-32 item."""
+    acct = (r["unit_key"].split("|") + ["", "", ""])[2]
+    bal = re.search(r"balance (-?[\d.]+) KES", r.get("fail_reason") or "")
+    line = re.search(r"Mapped to (\S+?)(?: by|\.|$)", r.get("fail_reason") or "")
+    return acct, num(bal.group(1)) if bal else None, line.group(1) if line else "?"
+
+
+def group_amount(g):
+    if g["key"][0] == "C-32":
+        bals = [b for _, b, _ in map(c32_parts, g["rows"]) if b is not None]
+        return max(bals, key=abs) if bals else None
+    return num(g["head"].get("amount_kes"))
+
+
+def explain_group(g):
+    """(issue, cause, action) for a table row: one issue, or a per-entity bundle."""
+    r, rows, t = g["head"], g["rows"], g["key"][0]
+    if t == "C-32":
+        parts = sorted(map(c32_parts, rows), key=lambda p: -abs(p[1] or 0))
+        top = "; ".join(f"{a} ({short(b)}) to {ln}" for a, b, ln in parts[:2])
+        n = len(rows)
+        return (f"{n} new account{'s' if n != 1 else ''} to confirm",
+                f"Each was mapped automatically when it first appeared. Largest: {top}.",
+                "Confirm each mapping (all listed in the attachment) in the Account map screen.")
+    if t == "C-25":
+        eg = ", ".join(" to ".join(r_["unit_key"].split("|")[1:3]) for r_ in rows[:3])
+        n = len(rows)
+        return (f"{n} report-line row{'s' if n != 1 else ''} point to accounts no longer in the account map",
+                f"The account mapping was removed or end-dated, but its report-line row was not; e.g. {eg}.",
+                r.get("if_it_fails") or "")
+    return explain(r)
+
+
 def issue_groups(units, statuses):
-    """One entry per issue (check + entity + issue key), latest month first."""
+    """One entry per issue (check + entity + issue key), largest first."""
     g = collections.defaultdict(list)
     for r in units:
         if r["alert_status"] in statuses and not flag(r.get("is_secondary")):
-            g[(r["test_id"], r.get("entity") or "", r.get("issue_key") or r["unit_key"])].append(r)
+            issue = "(all)" if r["test_id"] in ENTITY_GROUPED else (r.get("issue_key") or r["unit_key"])
+            g[(r["test_id"], r.get("entity") or "", issue)].append(r)
     out = []
     for key, rs in g.items():
-        rs.sort(key=lambda r: r.get("period") or "")
-        out.append(dict(key=key, rows=rs, head=rs[-1]))
-    out.sort(key=lambda x: (SEVERITY_ORDER.get(x["head"]["severity"], 0),
-                            -abs(num(x["head"].get("amount_kes")) or 0), x["key"]))
+        rs.sort(key=lambda r: (r.get("period") or "", r["unit_key"]))
+        item = dict(key=key, rows=rs, head=rs[-1])
+        item["amount"] = group_amount(item)
+        out.append(item)
+    out.sort(key=lambda x: (SEVERITY_ORDER.get(x["head"]["severity"], 0), -abs(x["amount"] or 0), x["key"]))
     return out
 
 
@@ -355,7 +402,7 @@ def table_html(groups, limit, also_open):
         f'<th style="{CSS_TH}{";text-align:right" if c == "KES" else ""}">{c}</th>' for c in head) + "</tr>"]
     for g in groups[:limit]:
         r = g["head"]
-        issue, cause, action = explain(r)
+        issue, cause, action = explain_group(g)
         months = month_span(x.get("period") for x in g["rows"])
         earlier = also_open.get(g["key"])
         if earlier:
@@ -374,7 +421,7 @@ def table_html(groups, limit, also_open):
             f'<td style="{CSS_TD}">{check}{escape(issue)}{worse}</td>',
             f'<td style="{CSS_TD}">{escape(cause)}</td>',
             f'<td style="{CSS_TD}">{escape(action)}</td>',
-            f'<td style="{CSS_TD};text-align:right;white-space:nowrap">{escape(short(r.get("amount_kes")))}</td>',
+            f'<td style="{CSS_TD};text-align:right;white-space:nowrap">{escape(short(g["amount"]))}</td>',
         ]) + "</tr>")
     h.append("</table>")
     if len(groups) > limit:
@@ -387,12 +434,12 @@ def table_text(groups, limit, also_open):
     out = []
     for g in groups[:limit]:
         r = g["head"]
-        issue, cause, action = explain(r)
+        issue, cause, action = explain_group(g)
         months = month_span(x.get("period") for x in g["rows"])
         if also_open.get(g["key"]):
             months += f" (also open {month_span(also_open[g['key']])})"
         out.append(f"- {r.get('entity')} | {months} | {r.get('severity')} | {r['test_id']} {r.get('title') or ''}")
-        out.append(f"    Issue:  {issue}" + (f"  [KES {short(r.get('amount_kes'))}]" if r.get("amount_kes") not in (None, "") else ""))
+        out.append(f"    Issue:  {issue}" + (f"  [KES {short(g['amount'])}]" if g["amount"] is not None else ""))
         if cause:
             out.append(f"    Why:    {cause}")
         if action:
@@ -419,6 +466,24 @@ def render(name, rows, run, report_url):
     # an issue that is new this month but was already open in earlier months
     also_open = {g["key"]: [x.get("period") for x in g["rows"]] for g in recurring_all if g["key"] in shown_new}
     recurring = [g for g in recurring_all if g["key"] not in shown_new]
+
+    # The group overview shows Medium and High in its tables; Low items (mostly
+    # new accounts to confirm) are a count, and listed in full in the attachment.
+    # An entity owner sees their own Low items, since confirming them is theirs.
+    all_new, all_recurring = new, recurring
+    low = []
+    if area.startswith("Group overview"):
+        low = [g for g in new + recurring if g["head"].get("severity") == "Low"]
+        new = [g for g in new if g["head"].get("severity") != "Low"]
+        recurring = [g for g in recurring if g["head"].get("severity") != "Low"]
+    low_items = sum(len(g["rows"]) for g in low)
+    low_note = ""
+    if low:
+        kinds = collections.Counter(g["head"].get("title") or g["key"][0] for g in low)
+        what = "; ".join(f"{k} ({sum(len(g['rows']) for g in low if (g['head'].get('title') or g['key'][0]) == k)})"
+                         for k in kinds)
+        low_note = (f"Plus {low_items} low-priority item{'s' if low_items != 1 else ''} across "
+                    f"{len({g['key'][1] for g in low})} entities, listed in the attachment: {what}.")
 
     counts = dict(new=sum(1 for g in new if g["head"]["alert_status"] == "new"),
                   worsened=sum(1 for g in new if g["head"]["alert_status"] == "worsened"),
@@ -456,6 +521,8 @@ def render(name, rows, run, report_url):
     if recurring:
         html.append('<h3 style="margin:18px 0 4px">Recurring: still open from earlier builds</h3>')
         html.append(table_html(recurring, MAX_RECURRING_ROWS, {}))
+    if low_note:
+        html.append(f'<p style="font-size:13px;color:#475467;margin:10px 0">{escape(low_note)}</p>')
     if fixed:
         c = collections.Counter(f"{g['head']['test_id']} {g['head'].get('title') or ''}" for g in fixed)
         html.append('<h3 style="margin:18px 0 4px">Fixed since the last build</h3><p style="font-size:13px">'
@@ -477,6 +544,8 @@ def render(name, rows, run, report_url):
         txt += ["NEW SINCE THE LAST BUILD"] + table_text(new, MAX_NEW_ROWS, also_open) + [""]
     if recurring:
         txt += ["RECURRING: STILL OPEN FROM EARLIER BUILDS"] + table_text(recurring, MAX_RECURRING_ROWS, {}) + [""]
+    if low_note:
+        txt += [low_note, ""]
     if fixed:
         txt += ["FIXED SINCE THE LAST BUILD"] + [f"  {g['head']['test_id']} {g['head'].get('entity')} "
                                                 f"{month_span(x.get('period') for x in g['rows'])}" for g in fixed] + [""]
@@ -484,7 +553,7 @@ def render(name, rows, run, report_url):
         txt.append(f"Power BI: {report_url}")
     txt.append("Every issue, with full detail, is in the attached list.")
 
-    return subject, "\n".join(txt), "\n".join(html), counts, attachment(new, recurring, fixed, also_open)
+    return subject, "\n".join(txt), "\n".join(html), counts, attachment(all_new, all_recurring, fixed, also_open)
 
 
 ATTACH_FIELDS = ["status", "severity", "entity", "months", "also_open", "check", "check_title", "issue",
@@ -499,15 +568,24 @@ def attachment(new, recurring, fixed, also_open):
     w.writeheader()
     for groups in (new, recurring, fixed):
         for g in groups:
-            r = g["head"]
-            issue, cause, action = explain(r) if r["alert_status"] != "resolved" else (humanize(r.get("fail_reason")), "", "")
-            w.writerow(dict(status=STATUS_LABEL.get(r["alert_status"], r["alert_status"]),
-                            severity=r.get("severity"), entity=r.get("entity"),
-                            months=month_span(x.get("period") for x in g["rows"]),
-                            also_open=month_span(also_open.get(g["key"], [])),
-                            check=r["test_id"], check_title=r.get("title"), issue=issue, why=cause,
-                            action=action, amount_kes=r.get("amount_kes"), latest_month=r.get("period"),
-                            unit_key=r["unit_key"], check_wording=r.get("fail_reason")))
+            # a per-entity bundle (new accounts, orphan rows) is listed item by item
+            items = [dict(g, rows=[x], head=x) for x in g["rows"]] if g["key"][0] in ENTITY_GROUPED else [g]
+            for it in items:
+                r = it["head"]
+                if r["alert_status"] == "resolved":
+                    issue, cause, action = humanize(r.get("fail_reason")), "", ""
+                elif r["test_id"] in ENTITY_GROUPED:
+                    issue, cause, action = humanize(r.get("fail_reason")), "", r.get("if_it_fails") or ""
+                else:
+                    issue, cause, action = explain(r)
+                amount = c32_parts(r)[1] if r["test_id"] == "C-32" else r.get("amount_kes")
+                w.writerow(dict(status=STATUS_LABEL.get(r["alert_status"], r["alert_status"]),
+                                severity=r.get("severity"), entity=r.get("entity"),
+                                months=month_span(x.get("period") for x in it["rows"]),
+                                also_open=month_span(also_open.get(g["key"], [])),
+                                check=r["test_id"], check_title=r.get("title"), issue=issue, why=cause,
+                                action=action, amount_kes=amount, latest_month=r.get("period"),
+                                unit_key=r["unit_key"], check_wording=r.get("fail_reason")))
     return buf.getvalue().encode("utf-8-sig")             # BOM so Excel opens it cleanly
 
 
