@@ -5,17 +5,19 @@ Reads data_quality.dq_alerts (built by dbt) and writes each recipient a short
 summary of their area, in tables, with new issues kept apart from recurring
 ones:
 
-    New          fails now, did not fail last build (worse ones are flagged)
-    Recurring    already failing at the last build
+    New          fails now, did not fail last build
+    Recurring    already failing at the last build (a gap that grew says so)
     Fixed        failed last build, passes now
 
-Each issue is one row: the entity, the month(s), what is wrong, why, and what
-to do, with the amount in KES. The same issue across several months is one row.
+Each issue is one row per entity and TB period, with its risk (the check's
+severity) and recurrence (how many TB periods the same issue is open in):
+what is wrong and why, and what to do, with the amount in KES. Highest risk
+first, then largest, then latest TB period.
 The why comes from dq_failure_context: the account behind a gap, the category
 the client files it under, the unmapped accounts. The tables show the largest
 issues; the rest are in the attached CSV ("read more").
 
-A recipient gets a summary only when they have something new or worse, so a
+A recipient gets a summary only when they have something new, or a gap that grew, so a
 build with no new problems sends nothing. Who gets what is the
 dq_alert_routing seed (placeholder recipients until the real owners are
 agreed). Every summary written is recorded in alert_log.csv, and a recipient is
@@ -140,7 +142,7 @@ def load_csv(path):
 EAT = dt.timezone(dt.timedelta(hours=3), "EAT")   # builds are stamped in UTC; readers are in Nairobi
 MAX_NEW_ROWS = 15
 MAX_RECURRING_ROWS = 10
-STATUS_LABEL = {"new": "new", "worsened": "worse", "ongoing": "recurring", "resolved": "fixed"}
+STATUS_LABEL = {"new": "new", "worsened": "recurring (gap grew)", "ongoing": "recurring", "resolved": "fixed"}
 
 
 # ---- values ------------------------------------------------------------------
@@ -170,8 +172,10 @@ def short(x, signed=True):
         s = f"{a / 1e6:.3g}m" if a < 1e8 else f"{a / 1e6:.0f}m"
     elif a >= 1e3:
         s = f"{a / 1e3:.3g}k" if a < 1e5 else f"{a / 1e3:.0f}k"
-    else:
+    elif a >= 1:
         s = f"{a:,.0f}"
+    else:
+        s = f"{a:.2f}"
     return ("-" if v < 0 and signed else "") + s
 
 
@@ -309,8 +313,8 @@ def explain(r):
                       r"YTD difference (-?[\d.]+)", r.get("fail_reason") or "")
         if m:
             listing, tb, ccy, diff, ytd = m.groups()
-            issue = (f"{month(r.get('period'))}: listing {short(listing)} vs TB {short(tb)} {ccy}, "
-                     f"gap {short(diff)}" + (f"; year-to-date gap {short(ytd)}" if abs(num(ytd) or 0) >= 1 else ""))
+            issue = (f"Earnings listing {short(listing)} vs TB income {short(tb)} {ccy}: gap {short(diff)}"
+                     + (f" (year to date {short(ytd)})" if abs(num(ytd) or 0) >= 1 else ""))
         else:
             issue = humanize(r.get("fail_reason"))
         return (issue,
@@ -371,20 +375,34 @@ def explain_group(g):
     return explain(r)
 
 
+def issue_key(r):
+    """The issue regardless of period: check + entity + what is affected."""
+    issue = "(all)" if r["test_id"] in ENTITY_GROUPED else (r.get("issue_key") or r["unit_key"])
+    return (r["test_id"], r.get("entity") or "", issue)
+
+
+def period_desc(p):
+    """Sort key putting the latest TB period first."""
+    try:
+        return -(int(p[:4]) * 12 + int(p[5:7]))
+    except (TypeError, ValueError):
+        return 0
+
+
 def issue_groups(units, statuses):
-    """One entry per issue (check + entity + issue key), largest first."""
+    """One row per issue per TB period: highest risk first, then largest, then latest period."""
     g = collections.defaultdict(list)
     for r in units:
         if r["alert_status"] in statuses and not flag(r.get("is_secondary")):
-            issue = "(all)" if r["test_id"] in ENTITY_GROUPED else (r.get("issue_key") or r["unit_key"])
-            g[(r["test_id"], r.get("entity") or "", issue)].append(r)
+            g[issue_key(r) + (r.get("period") or "",)].append(r)
     out = []
     for key, rs in g.items():
-        rs.sort(key=lambda r: (r.get("period") or "", r["unit_key"]))
-        item = dict(key=key, rows=rs, head=rs[-1])
+        rs.sort(key=lambda r: r["unit_key"])
+        item = dict(key=key, issue=key[:3], period=key[3], rows=rs, head=rs[-1])
         item["amount"] = group_amount(item)
         out.append(item)
-    out.sort(key=lambda x: (SEVERITY_ORDER.get(x["head"]["severity"], 0), -abs(x["amount"] or 0), x["key"]))
+    out.sort(key=lambda x: (SEVERITY_ORDER.get(x["head"]["severity"], 0), -abs(x["amount"] or 0),
+                            period_desc(x["period"]), x["key"]))
     return out
 
 
@@ -396,52 +414,153 @@ CSS_TD = "border-bottom:1px solid #e3e6ec;padding:6px 8px;vertical-align:top"
 SEV_COLOUR = {"High": "#b42318", "Medium": "#b54708", "Low": "#475467"}
 
 
-def table_html(groups, limit, also_open):
-    head = ["Entity", "Month", "Issue", "Why", "Action", "KES"]
-    h = [f'<table style="{CSS_TABLE}"><tr>' + "".join(
-        f'<th style="{CSS_TH}{";text-align:right" if c == "KES" else ""}">{c}</th>' for c in head) + "</tr>"]
+# Column widths: the issue and the action get the room.
+COLUMNS = [("Entity", "8%"), ("TB period", "8%"), ("Risk", "7%"), ("Recurrence", "12%"),
+           ("Issue and cause", "36%"), ("Action", "21%"), ("KES", "8%")]
+RISK_LABEL = {"High": "High", "Medium": "Medium", "Low": "Low"}
+
+
+def grew_note(r):
+    return (f"Gap grew since the last build: was {short(r.get('previous_metric_value'))}, "
+            f"now {short(r.get('metric_value'))}")
+
+
+def link_causes(units):
+    """One problem usually fails several checks for the same entity and TB period:
+    an unmapped account (C-20) also leaves a balance in the translation plug (C-22),
+    an '(unmapped)' TB category (C-29) and a statement total off by the same amount
+    (C-28); a misclassified account moves a TB category (C-29) and the statement
+    totals it feeds (C-28), and one gap often runs through several totals at once
+    (total assets, equity and liabilities, profit). Count it once.
+
+    Returns {(test_id, unit_key) of a knock-on failure: (test_id, unit_key) of the
+    failure it is counted under}."""
+    def tol(a):
+        return max(100.0, 0.005 * abs(a))
+
+    def amt(r):
+        return num(r.get("metric_value")) or 0.0
+
+    def key(r):
+        return (r["test_id"], r["unit_key"])
+
+    by_ep = collections.defaultdict(list)
+    for r in units:
+        if r["alert_status"] != "resolved" and not flag(r.get("is_secondary")):
+            by_ep[(r.get("entity"), r.get("period"))].append(r)
+    under = {}
+    for rs in by_ep.values():
+        c20 = sorted((r for r in rs if r["test_id"] == "C-20"), key=lambda r: -abs(num(r.get("amount_kes")) or 0))
+        c29 = sorted((r for r in rs if r["test_id"] == "C-29"), key=lambda r: -abs(amt(r)))
+        c28 = [r for r in rs if r["test_id"] == "C-28"]
+        # an unmapped account: the plug, the '(unmapped)' category and a total the size of it
+        if c20:
+            for r in rs:
+                if (r["test_id"] == "C-22"
+                        or (r["test_id"] == "C-29" and r.get("category") == "(unmapped)")
+                        or (r["test_id"] == "C-28" and num(r.get("linked_unmapped_kes")) is not None)):
+                    under[key(r)] = key(c20[0])
+        # statement totals off by the same amount are one gap; a TB category gap
+        # of that size is its cause
+        groups = []
+        for r in (r for r in c28 if key(r) not in under):
+            for g in groups:
+                if abs(abs(amt(g[0])) - abs(amt(r))) <= tol(amt(g[0])):
+                    g.append(r)
+                    break
+            else:
+                groups.append([r])
+        for g in groups:
+            match = [x for x in c29 if key(x) not in under and abs(abs(amt(x)) - abs(amt(g[0]))) <= tol(amt(g[0]))]
+            root = match[0] if match else g[0]
+            for r in g:
+                if r is not root:
+                    under[key(r)] = key(root)
+    return under
+
+
+def also_label(r):
+    """Short name of a knock-on failure for the 'Also shows in' line."""
+    t = r["test_id"]
+    if t == "C-28":
+        what = (r.get("fail_reason") or "").split(" does not tie")[0] or "a statement total"
+    elif t == "C-22":
+        what = "translation difference"
+    elif t == "C-29":
+        what = f"TB category {r.get('category') or ''}".strip()
+    else:
+        what = r.get("title") or t
+    return f"{t} {what} ({short(r.get('metric_value'))})"
+
+
+def open_periods(units):
+    """For each issue, the TB periods in which it is open now."""
+    out = collections.defaultdict(set)
+    for r in units:
+        if r["alert_status"] in ("new", "worsened", "ongoing") and not flag(r.get("is_secondary")):
+            out[issue_key(r)].add(r.get("period") or "")
+    return out
+
+
+def recurrence(g, periods):
+    ps = sorted(periods.get(g["issue"], {g["period"]}) | {g["period"]})
+    if len(ps) <= 1:
+        return "This TB period only"
+    return f"Open in {len(ps)} TB periods ({month_span(ps)})"
+
+
+def table_html(groups, limit, periods):
+    h = [f'<table style="{CSS_TABLE};table-layout:fixed">'
+         + "".join(f'<col style="width:{w}">' for _, w in COLUMNS)
+         + "<tr>" + "".join(f'<th style="{CSS_TH}{";text-align:right" if c == "KES" else ""}">{c}</th>'
+                           for c, _ in COLUMNS) + "</tr>"]
     for g in groups[:limit]:
         r = g["head"]
         issue, cause, action = explain_group(g)
-        months = month_span(x.get("period") for x in g["rows"])
-        earlier = also_open.get(g["key"])
-        if earlier:
-            months += f'<br><span style="color:#667085">also open {month_span(earlier)}</span>'
         sev = r.get("severity") or ""
-        check = (f'<span style="color:{SEV_COLOUR.get(sev, "#475467")};font-size:11px;font-weight:600">'
-                 f'{escape(sev.upper())}</span> <span style="color:#667085;font-size:11px">'
-                 f'{escape(r["test_id"])} {escape(r.get("title") or "")}</span><br>')
-        worse = ""
+        risk = (f'<span style="color:{SEV_COLOUR.get(sev, "#475467")};font-weight:700">'
+                f'{escape(RISK_LABEL.get(sev, sev))}</span>')
+        detail = (f'<span style="color:#667085;font-size:11px">{escape(r["test_id"])} '
+                  f'{escape(r.get("title") or "")}</span><br><b>{escape(issue)}</b>')
         if r["alert_status"] == "worsened":
-            worse = (f'<br><span style="color:#b42318">Worse: was {escape(short(r.get("previous_metric_value")))}, '
-                     f'now {escape(short(r.get("metric_value")))}</span>')
+            detail += f'<br><span style="color:#b42318">{escape(grew_note(r))}</span>'
+        if cause:
+            detail += f'<br><span style="color:#475467">Cause: {escape(cause)}</span>'
+        also = [x for row in g["rows"] for x in row.get("_also", [])]
+        if also:
+            detail += (f'<br><span style="color:#667085;font-size:12px">Also shows in: '
+                       f'{escape("; ".join(also_label(x) for x in also))}</span>')
         h.append("<tr>" + "".join([
-            f'<td style="{CSS_TD};white-space:nowrap"><b>{escape(r.get("entity") or "")}</b></td>',
-            f'<td style="{CSS_TD};white-space:nowrap">{months}</td>',
-            f'<td style="{CSS_TD}">{check}{escape(issue)}{worse}</td>',
-            f'<td style="{CSS_TD}">{escape(cause)}</td>',
+            f'<td style="{CSS_TD}"><b>{escape(r.get("entity") or "")}</b></td>',
+            f'<td style="{CSS_TD}">{escape(month(g["period"]))}</td>',
+            f'<td style="{CSS_TD}">{risk}</td>',
+            f'<td style="{CSS_TD}">{escape(recurrence(g, periods))}</td>',
+            f'<td style="{CSS_TD}">{detail}</td>',
             f'<td style="{CSS_TD}">{escape(action)}</td>',
-            f'<td style="{CSS_TD};text-align:right;white-space:nowrap">{escape(short(g["amount"]))}</td>',
+            f'<td style="{CSS_TD};text-align:right">{escape(short(g["amount"]))}</td>',
         ]) + "</tr>")
     h.append("</table>")
     if len(groups) > limit:
         h.append(f'<p style="margin:2px 0 14px;font-size:13px"><b>Read more:</b> {len(groups) - limit} more '
-                 f'in the attached list, largest first.</p>')
+                 f'in the attached list.</p>')
     return "\n".join(h)
 
 
-def table_text(groups, limit, also_open):
+def table_text(groups, limit, periods):
     out = []
     for g in groups[:limit]:
         r = g["head"]
         issue, cause, action = explain_group(g)
-        months = month_span(x.get("period") for x in g["rows"])
-        if also_open.get(g["key"]):
-            months += f" (also open {month_span(also_open[g['key']])})"
-        out.append(f"- {r.get('entity')} | {months} | {r.get('severity')} | {r['test_id']} {r.get('title') or ''}")
+        out.append(f"- {r.get('entity')} | TB period {month(g['period'])} | {r.get('severity')} risk | "
+                   f"{recurrence(g, periods)} | {r['test_id']} {r.get('title') or ''}")
         out.append(f"    Issue:  {issue}" + (f"  [KES {short(g['amount'])}]" if g["amount"] is not None else ""))
+        if r["alert_status"] == "worsened":
+            out.append(f"            {grew_note(r)}")
         if cause:
-            out.append(f"    Why:    {cause}")
+            out.append(f"    Cause:  {cause}")
+        also = [x for row in g["rows"] for x in row.get("_also", [])]
+        if also:
+            out.append(f"    Also shows in: {'; '.join(also_label(x) for x in also)}")
         if action:
             out.append(f"    Action: {action}")
     if len(groups) > limit:
@@ -459,13 +578,33 @@ def render(name, rows, run, report_url):
             units.append(r)
     area = area_name(rows)
 
-    new = issue_groups(units, {"new", "worsened"})
-    recurring_all = issue_groups(units, {"ongoing"})
+    # Count each problem once: a knock-on failure is folded into the failure that
+    # causes it, and listed on that row as "Also shows in". The issue counts as
+    # new if any part of it is new.
+    under = link_causes(units)
+    folded = collections.defaultdict(list)
+    for u in units:
+        k = (u["test_id"], u["unit_key"])
+        if k in under:
+            folded[under[k]].append(u)
+    knock_on = [(u, under[(u["test_id"], u["unit_key"])]) for u in units if (u["test_id"], u["unit_key"]) in under]
+    kept = []
+    for u in units:
+        k = (u["test_id"], u["unit_key"])
+        if k in under:
+            continue
+        if k in folded:
+            states = {u["alert_status"]} | {x["alert_status"] for x in folded[k]}
+            status = "new" if "new" in states else "worsened" if "worsened" in states else u["alert_status"]
+            u = dict(u, alert_status=status, _also=folded[k])
+        kept.append(u)
+    units = kept
+
+    new = issue_groups(units, {"new"})
+    # an issue whose gap grew is still recurring; its row says how much it grew
+    recurring = issue_groups(units, {"ongoing", "worsened"})
     fixed = issue_groups(units, {"resolved"})
-    shown_new = {g["key"] for g in new}
-    # an issue that is new this month but was already open in earlier months
-    also_open = {g["key"]: [x.get("period") for x in g["rows"]] for g in recurring_all if g["key"] in shown_new}
-    recurring = [g for g in recurring_all if g["key"] not in shown_new]
+    periods = open_periods(units)
 
     # The group overview shows Medium and High in its tables; Low items (mostly
     # new accounts to confirm) are a count, and listed in full in the attachment.
@@ -482,25 +621,28 @@ def render(name, rows, run, report_url):
         kinds = collections.Counter(g["head"].get("title") or g["key"][0] for g in low)
         what = "; ".join(f"{k} ({sum(len(g['rows']) for g in low if (g['head'].get('title') or g['key'][0]) == k)})"
                          for k in kinds)
-        low_note = (f"Plus {low_items} low-priority item{'s' if low_items != 1 else ''} across "
+        low_note = (f"Plus {low_items} low-risk item{'s' if low_items != 1 else ''} across "
                     f"{len({g['key'][1] for g in low})} entities, listed in the attachment: {what}.")
 
-    counts = dict(new=sum(1 for g in new if g["head"]["alert_status"] == "new"),
-                  worsened=sum(1 for g in new if g["head"]["alert_status"] == "worsened"),
-                  still_open_high=sum(1 for g in recurring if g["head"]["severity"] == "High"),
+    high_open = sum(1 for g in new + recurring if g["head"].get("severity") == "High")
+    counts = dict(new=len(new),
+                  worsened=sum(1 for g in recurring if g["head"]["alert_status"] == "worsened"),
+                  still_open_high=high_open,
                   resolved=len(fixed))
     open_total = len(new) + len(recurring)
     data_to = month(max((u.get("period") or "" for u in units if u["alert_status"] != "resolved"), default=""))
     built = as_time(run["built_at"])
     day = built.strftime("%d %b") if built else ""
 
-    subject = (f"Finance data checks: {area}, {day}: {counts['new']} new"
-               + (f", {counts['worsened']} worse" if counts["worsened"] else "")
-               + f", {len(recurring)} recurring")
+    subject = (f"Finance data checks: {area}, {day}: {counts['new']} new, {len(recurring)} recurring, "
+               f"{high_open} high risk")
 
     # ---- HTML
-    tiles = [("New", counts["new"], "#b42318"), ("Worse", counts["worsened"], "#b54708"),
-             ("Recurring", len(recurring), "#475467"), ("Fixed", counts["resolved"], "#067647")]
+    tiles = [("New", counts["new"], "#b42318"), ("Recurring", len(recurring), "#475467"),
+             ("High risk", high_open, "#b42318"), ("Fixed", counts["resolved"], "#067647")]
+    legend = ("New: first flagged in this build. Recurring: already open at the last build. High risk: open "
+              "issues on checks rated High. Fixed: cleared since the last build. Recurrence: how many TB periods "
+              "the same issue is open in. Each issue is counted once per entity and TB period.")
     tile_html = "".join(
         f'<td style="padding:8px 14px;border:1px solid #e3e6ec;text-align:center">'
         f'<div style="font-size:22px;font-weight:700;color:{c}">{n}</div>'
@@ -509,18 +651,20 @@ def render(name, rows, run, report_url):
         f'<div style="font-family:Segoe UI,Arial,sans-serif;color:#101828;max-width:1100px">',
         f'<h2 style="margin:0 0 2px">Finance data checks: {escape(area)}</h2>',
         f'<div style="color:#475467;font-size:13px">Build of {escape(fmt_time(run["built_at"]))} · '
-        f'data up to {escape(data_to)} · compared with the build of {escape(fmt_time(run["previous_built_at"]))}</div>',
-        f'<p style="margin:12px 0 4px">Hi {escape(name)}, <b>{open_total} issues are open</b> in your area: '
-        f'{counts["new"]} new, {counts["worsened"]} worse and {len(recurring)} recurring. '
+        f'TB periods up to {escape(data_to)} · compared with the build of '
+        f'{escape(fmt_time(run["previous_built_at"]))}</div>',
+        f'<p style="margin:12px 0 4px">Hi {escape(name)}, <b>{open_total} issues are open</b> in your area, '
+        f'<b>{high_open} of them high risk</b>: {counts["new"]} new and {len(recurring)} recurring. '
         f'{counts["resolved"]} were fixed since the last build.</p>',
-        f'<table style="border-collapse:collapse;margin:8px 0 16px"><tr>{tile_html}</tr></table>',
+        f'<table style="border-collapse:collapse;margin:8px 0 4px"><tr>{tile_html}</tr></table>',
+        f'<p style="font-size:12px;color:#667085;margin:4px 0 16px">{escape(legend)}</p>',
     ]
     if new:
-        html.append('<h3 style="margin:16px 0 4px">New since the last build</h3>')
-        html.append(table_html(new, MAX_NEW_ROWS, also_open))
+        html.append('<h3 style="margin:16px 0 4px">New in this build</h3>')
+        html.append(table_html(new, MAX_NEW_ROWS, periods))
     if recurring:
         html.append('<h3 style="margin:18px 0 4px">Recurring: still open from earlier builds</h3>')
-        html.append(table_html(recurring, MAX_RECURRING_ROWS, {}))
+        html.append(table_html(recurring, MAX_RECURRING_ROWS, periods))
     if low_note:
         html.append(f'<p style="font-size:13px;color:#475467;margin:10px 0">{escape(low_note)}</p>')
     if fixed:
@@ -535,33 +679,35 @@ def render(name, rows, run, report_url):
 
     # ---- plain text
     txt = [f"Finance data checks: {area}",
-           f"Build of {fmt_time(run['built_at'])}, data up to {data_to}",
+           f"Build of {fmt_time(run['built_at'])}, TB periods up to {data_to}",
            "",
-           f"Hi {name}, {open_total} issues are open in your area: {counts['new']} new, "
-           f"{counts['worsened']} worse and {len(recurring)} recurring. {counts['resolved']} were fixed "
-           f"since the last build.", ""]
+           f"Hi {name}, {open_total} issues are open in your area, {high_open} of them high risk: "
+           f"{counts['new']} new and {len(recurring)} recurring. {counts['resolved']} were fixed "
+           f"since the last build.", legend, ""]
     if new:
-        txt += ["NEW SINCE THE LAST BUILD"] + table_text(new, MAX_NEW_ROWS, also_open) + [""]
+        txt += ["NEW IN THIS BUILD"] + table_text(new, MAX_NEW_ROWS, periods) + [""]
     if recurring:
-        txt += ["RECURRING: STILL OPEN FROM EARLIER BUILDS"] + table_text(recurring, MAX_RECURRING_ROWS, {}) + [""]
+        txt += ["RECURRING: STILL OPEN FROM EARLIER BUILDS"] + table_text(recurring, MAX_RECURRING_ROWS, periods) + [""]
     if low_note:
         txt += [low_note, ""]
     if fixed:
         txt += ["FIXED SINCE THE LAST BUILD"] + [f"  {g['head']['test_id']} {g['head'].get('entity')} "
-                                                f"{month_span(x.get('period') for x in g['rows'])}" for g in fixed] + [""]
+                                                f"{month(g['period'])}" for g in fixed] + [""]
     if report_url:
         txt.append(f"Power BI: {report_url}")
     txt.append("Every issue, with full detail, is in the attached list.")
 
-    return subject, "\n".join(txt), "\n".join(html), counts, attachment(all_new, all_recurring, fixed, also_open)
+    return (subject, "\n".join(txt), "\n".join(html), counts,
+            attachment(all_new, all_recurring, fixed, periods, knock_on))
 
 
-ATTACH_FIELDS = ["status", "severity", "entity", "months", "also_open", "check", "check_title", "issue",
-                 "why", "action", "amount_kes", "latest_month", "unit_key", "check_wording"]
+ATTACH_FIELDS = ["status", "risk", "entity", "tb_period", "recurrence", "check", "check_title", "issue",
+                 "cause", "action", "amount_kes", "previous_amount", "counted_under", "unit_key", "check_wording"]
 
 
-def attachment(new, recurring, fixed, also_open):
-    """CSV of every issue: new and worse first, then recurring, then fixed; largest first."""
+def attachment(new, recurring, fixed, periods, knock_on=()):
+    """CSV of every issue, one row per entity and TB period: new first, then
+    recurring, then fixed; within each, highest risk, latest period, largest."""
     import io
     buf = io.StringIO()
     w = csv.DictWriter(buf, fieldnames=ATTACH_FIELDS, lineterminator="\r\n")
@@ -578,14 +724,25 @@ def attachment(new, recurring, fixed, also_open):
                     issue, cause, action = humanize(r.get("fail_reason")), "", r.get("if_it_fails") or ""
                 else:
                     issue, cause, action = explain(r)
+                if r["alert_status"] == "worsened":
+                    cause = (grew_note(r) + ". " + cause).strip()
                 amount = c32_parts(r)[1] if r["test_id"] == "C-32" else r.get("amount_kes")
                 w.writerow(dict(status=STATUS_LABEL.get(r["alert_status"], r["alert_status"]),
-                                severity=r.get("severity"), entity=r.get("entity"),
-                                months=month_span(x.get("period") for x in it["rows"]),
-                                also_open=month_span(also_open.get(g["key"], [])),
-                                check=r["test_id"], check_title=r.get("title"), issue=issue, why=cause,
-                                action=action, amount_kes=amount, latest_month=r.get("period"),
-                                unit_key=r["unit_key"], check_wording=r.get("fail_reason")))
+                                risk=r.get("severity"), entity=r.get("entity"),
+                                tb_period=month(r.get("period")),
+                                recurrence="" if r["alert_status"] == "resolved" else recurrence(g, periods),
+                                check=r["test_id"], check_title=r.get("title"), issue=issue, cause=cause,
+                                action=action, amount_kes=amount,
+                                previous_amount=r.get("previous_metric_value") if r["alert_status"] == "worsened" else "",
+                                counted_under="", unit_key=r["unit_key"], check_wording=r.get("fail_reason")))
+    # the same problem showing in another check: listed, counted under its cause
+    for r, (root_test, root_unit) in knock_on:
+        w.writerow(dict(status="same issue as " + root_test, risk=r.get("severity"), entity=r.get("entity"),
+                        tb_period=month(r.get("period")), recurrence="", check=r["test_id"],
+                        check_title=r.get("title"), issue=humanize(r.get("fail_reason")), cause="", action="",
+                        amount_kes=r.get("amount_kes"), previous_amount="",
+                        counted_under=f"{root_test} {root_unit}", unit_key=r["unit_key"],
+                        check_wording=r.get("fail_reason")))
     return buf.getvalue().encode("utf-8-sig")             # BOM so Excel opens it cleanly
 
 
@@ -637,7 +794,7 @@ def main() -> int:
 
     unrouted = [r for r in rows if r["triggers_alert"] and not r.get("recipient_email")]
     if unrouted:
-        print(f"WARNING: {len(unrouted)} new or worse items match no one in dq_alert_routing:")
+        print(f"WARNING: {len(unrouted)} new or grown items match no one in dq_alert_routing:")
         for t, n in collections.Counter((r["test_id"], r.get("entity")) for r in unrouted).items():
             print(f"  {t[0]} {t[1]}: {n}")
 
@@ -657,7 +814,7 @@ def main() -> int:
     try:
         for email, rs in sorted(people.items()):
             if not any(r["triggers_alert"] for r in rs):
-                continue                                   # nothing new or worse for them
+                continue                                   # nothing new or grown for them
             if (str(run["run_id"]), email) in already:
                 print(f"  skip {email}: already {mode} for this build")
                 continue
@@ -703,7 +860,7 @@ def main() -> int:
             if not error:
                 done += 1
             print(f"  {email}{' cc ' + ', '.join(cc) if cc and mode != 'test' else ''}: "
-                  f"{counts['new']} new, {counts['worsened']} worse, {counts['still_open_high']} High still open, "
+                  f"{counts['new']} new, {counts['worsened']} grown, {counts['still_open_high']} high risk open, "
                   f"{counts['resolved']} fixed -> {fname}{'  FAILED ' + error if error else ''}")
     finally:
         logf.close()
