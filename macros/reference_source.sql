@@ -27,6 +27,13 @@
     See also stg_account_map, which does the same job with its own var
     (`account_map_source`) because it moved first and its contract is already
     relied on.
+
+    ONE TRAP. dbt's partial parsing caches which branch this macro took, so
+    after a run with `--vars 'reference_source: seed'` the next parse can
+    still report the seed route even with no vars set -- the manifest says
+    `seed.zamara_finance.entity` while the deployed view reads
+    `intake.entity`. Compare the two routes with `--no-partial-parse`, and
+    trust `pg_get_viewdef` over the manifest if they ever disagree.
 #}
 
 {% macro reference_source(name, columns) %}
