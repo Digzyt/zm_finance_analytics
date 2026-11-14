@@ -25,7 +25,7 @@
 -- =============================================================================
 
 with rl as (
-    select * from {{ ref('report_line') }}
+    select * from {{ ref('stg_report_line') }}
 ),
 
 actual as (
@@ -33,7 +33,7 @@ actual as (
 ),
 
 bud as (
-    select * from {{ ref('budget') }}
+    select * from {{ ref('stg_budget') }}
 ),
 
 prov as (

@@ -71,11 +71,11 @@ accrual as (
 ),
 
 ent as (
-    select * from {{ ref('entity') }}
+    select * from {{ ref('stg_entity') }}
 ),
 
 fx as (
-    select * from {{ ref('fx_rate') }}
+    select * from {{ ref('stg_fx_rate') }}
 ),
 
 joined as (

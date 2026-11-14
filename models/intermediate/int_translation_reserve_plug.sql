@@ -61,7 +61,7 @@ with tb as (
 ),
 
 sl as (
-    select * from {{ ref('statement_line') }}
+    select * from {{ ref('stg_statement_line') }}
 ),
 
 -- The entity's translated trial balance, back on a debit-positive footing.

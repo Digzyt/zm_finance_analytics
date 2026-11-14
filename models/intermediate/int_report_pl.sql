@@ -28,11 +28,11 @@ with tb as (
 ),
 
 map as (
-    select * from {{ ref('report_line_map') }}
+    select * from {{ ref('stg_report_line_map') }}
 ),
 
 rl as (
-    select * from {{ ref('report_line') }}
+    select * from {{ ref('stg_report_line') }}
 ),
 
 -- TB-derived report-line amounts (presentation-signed)
@@ -57,7 +57,7 @@ manual as (
         period,
         report_line_code,
         sum(cast(amount_kes as numeric(20,4))) as amount_kes
-    from {{ ref('manual_pl_adjustments') }}
+    from {{ ref('stg_manual_pl_adjustments') }}
     group by period, report_line_code
 ),
 

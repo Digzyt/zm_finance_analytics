@@ -73,7 +73,7 @@ rate as (
         basis,
         source,
         notes
-    from {{ ref('tax_rate') }}
+    from {{ ref('stg_tax_rate') }}
 )
 
 select

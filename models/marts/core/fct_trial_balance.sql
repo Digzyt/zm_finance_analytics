@@ -65,7 +65,7 @@ computed_tax_raw as (
 ),
 
 statement_line as (
-    select * from {{ ref('statement_line') }}
+    select * from {{ ref('stg_statement_line') }}
 ),
 
 computed_tax as (
@@ -170,5 +170,5 @@ select
        'company_name','period','statement_line_code'
     ]) }}                                as tb_row_key
 from combined
-left join {{ ref('entity') }} e
+left join {{ ref('stg_entity') }} e
        on e.entity_code = combined.company_name

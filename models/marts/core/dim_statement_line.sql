@@ -29,4 +29,4 @@ select
     tb_category,              -- the client's column-A grouping (24 categories)
     line_label,
     {{ dbt_utils.generate_surrogate_key(['statement_line_code']) }}  as statement_line_key
-from {{ ref('statement_line') }}
+from {{ ref('stg_statement_line') }}

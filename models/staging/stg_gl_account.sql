@@ -70,7 +70,7 @@ latest as (
 ),
 
 attributes as (
-    select * from {{ ref('gl_account_attributes') }}
+    select * from {{ ref('stg_gl_account_attributes') }}
 ),
 
 derived as (

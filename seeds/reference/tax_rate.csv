@@ -17,3 +17,9 @@ ZATL,2026-05,0.3,PROFIT_BEFORE_TAX,client computes it in KES consolidated TB (ro
 C&P,2026-06,0.3,PROFIT_BEFORE_TAX,client computes it in TB Local Currency (row 273),
 RWANDA,2026-06,0.3,PROFIT_BEFORE_TAX,client computes it in TB Local Currency (row 273),
 ZATL,2026-06,0.3,PROFIT_BEFORE_TAX,client computes it in KES consolidated TB (row 285),
+C&P,2026-07,0.3,PROFIT_BEFORE_TAX,assumed as Jun and Aug (July pack not checked),Added 2 Nov 2026: rows stopped at June so Jul-Sep had no tax (C-28)
+C&P,2026-08,0.3,PROFIT_BEFORE_TAX,client computes it in TB Local Currency (row 275),
+C&P,2026-09,0.3,PROFIT_BEFORE_TAX,client computes it in TB Local Currency (row 276),
+ZATL,2026-07,0.3,PROFIT_BEFORE_TAX,assumed as Jun and Aug (July pack not checked),Added 2 Nov 2026: rows stopped at June so Jul-Sep had no tax (C-28)
+ZATL,2026-08,0.3,PROFIT_BEFORE_TAX,client computes it in KES consolidated TB (row 287),
+ZATL,2026-09,0.3,PROFIT_BEFORE_TAX,client computes it in KES consolidated TB (row 289),

@@ -17,7 +17,7 @@
 -- =============================================================================
 
 with prov as (
-    select * from {{ ref('bad_debt_provision') }}
+    select * from {{ ref('stg_bad_debt_provision') }}
 ),
 
 mapped as (
