@@ -54,7 +54,24 @@
 -- amount_local is 0 by construction, not by omission: a translation difference
 -- does not exist in the functional currency. The local column of the client's own
 -- row is likewise empty.
+--
+-- Presentation changed from August 2026. The client stopped posting the plug to
+-- translation reserve and started carrying it in General Expenses in the SCI
+-- Detailed; Finance confirmed this as the treatment going forward. From
+-- var('translation_difference_in_sci_from') the plug is emitted on
+-- general_expenses instead, so it reaches equity through net_profit in
+-- fct_trial_balance and the SFP still balances. The amount is the same plug on
+-- that line's presentation basis: -sign_multiplier * debit_positive_kes, which
+-- gives debit_positive_kes on translation_reserve (-1) and its negative on
+-- general_expenses (+1). Checked against the client's September SCI Detailed:
+-- after mapping, Nigeria, DRC, ZATL and MENA Total Expenses differ from theirs by
+-- exactly this plug, and July and earlier differ by nothing. KES entities stay
+-- on translation_reserve whatever the period: they translate at 1.0, so a
+-- residual there (ZAAC August, 328,600) is a TB that does not foot, not a
+-- translation difference, and must not be absorbed into expenses.
 -- =============================================================================
+
+{% set sci_from = var('translation_difference_in_sci_from', none) %}
 
 with tb as (
     select * from {{ ref('int_tb_with_accruals') }}
@@ -78,6 +95,7 @@ residual as (
     select
         t.company_name,
         t.period,
+        max(t.functional_ccy)                               as functional_ccy,
         sum(t.amount_kes * coalesce(s.sign_multiplier, 1))  as debit_positive_kes,
         sum(case when t.statement_line_code is null
                  then t.amount_kes else 0 end)              as unmapped_kes
@@ -88,7 +106,7 @@ residual as (
 ),
 
 line as (
-    select * from sl where statement_line_code = 'translation_reserve'
+    select * from sl where statement_line_code in ('translation_reserve', 'general_expenses')
 )
 
 select
@@ -103,9 +121,11 @@ select
     l.line_label,
     l.line_order,
 
-    -- see the sign derivation above: the two negatives cancel
+    -- see the sign derivation above: on translation_reserve the two negatives
+    -- cancel; on general_expenses the sign flips
     cast(0                        as numeric(20, 4))  as amount_local,
-    cast(r.debit_positive_kes     as numeric(20, 4))  as amount_kes,
+    cast(-l.sign_multiplier * r.debit_positive_kes
+                                  as numeric(20, 4))  as amount_kes,
 
     -- kept for diagnostics: this is the figure on the client's row, and the two
     -- should be equal and opposite
@@ -116,7 +136,18 @@ select
     cast(r.unmapped_kes           as numeric(20, 4))  as unmapped_kes
 
 from residual r
-cross join line l
+join line l
+  on l.statement_line_code =
+     {% if sci_from %}
+     -- foreign entities only: a KES entity has no translation, so any residual
+     -- it shows is a TB that does not foot, and stays out of the SCI
+     case when r.period >= '{{ sci_from }}'
+           and r.functional_ccy <> '{{ var("group_currency") }}'
+          then 'general_expenses'
+          else 'translation_reserve' end
+     {% else %}
+     'translation_reserve'
+     {% endif %}
 -- KES-functional entities translate at 1.0, so their residual is zero by
 -- construction. Dropping them keeps the fact table free of no-op rows.
 where abs(r.debit_positive_kes) > 0.005
