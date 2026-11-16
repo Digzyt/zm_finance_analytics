@@ -95,7 +95,7 @@ periods as (
 ),
 
 statement_line as (
-    select * from {{ ref('statement_line') }}
+    select * from {{ ref('stg_statement_line') }}
 )
 
 select

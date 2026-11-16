@@ -319,3 +319,485 @@ sources:
         columns:
           - name: upload_id
           - name: status
+
+      # Reference data, written by the tb_intake app's Reference data
+      # screens rather than by a dbt seed, so adding a month of FX rates or
+      # correcting a tax rate is a Finance action rather than an engineering
+      # release. Each one is read through stg_<name>, which filters the soft
+      # deletes; the `reference_source` var switches all fourteen back to
+      # the seeds for comparison.
+      #
+      # Three reference seeds deliberately did NOT move and are still read
+      # as seeds: debtor_analysis (a client extract, refreshed wholesale),
+      # dq_test_catalog and dq_external_results (data-quality framework
+      # artefacts that belong beside the tests that read them).
+      # -----------------------------------------------------------------
+      - name: entity
+        description: >
+          Entity register. Who is in the group, in what currency, and how each
+          one consolidates. Owned by the tb_intake application since migration
+          0004, replacing seeds/reference/entity.csv. No two live rows may share
+          (entity_code) — a partial unique index enforces it. deleted_at is a
+          soft delete with a reason; a deleted row keeps its history and is
+          filtered out by stg_entity.
+        columns:
+          - name: entity_code
+            description: >
+              Entity code Part of the natural key.
+          - name: entity_name
+            description: >
+              Entity name
+          - name: functional_ccy
+            description: >
+              ISO code. Drives which FX rate is applied.
+          - name: consolidation_method
+            description: >
+              Equity-accounted entities carry only share of profit and investment
+              carrying value.
+          - name: parent_entity_code
+            description: >
+              Parent entity
+          - name: is_active
+            description: >
+              Active
+          - name: region
+            description: >
+              Region
+          - name: deleted_at
+            description: >
+              Set when the row was soft-deleted, with deleted_by and delete_reason
+              beside it. Non-null rows are excluded by stg_entity.
+
+      - name: statement_line
+        description: >
+          Statement lines. The canonical SCI and SFP line catalogue every mapped
+          account rolls up to. Owned by the tb_intake application since
+          migration 0004, replacing seeds/reference/statement_line.csv. No two
+          live rows may share (statement_line_code) — a partial unique index
+          enforces it. deleted_at is a soft delete with a reason; a deleted row
+          keeps its history and is filtered out by stg_statement_line.
+        columns:
+          - name: statement_line_code
+            description: >
+              Statement line code Part of the natural key.
+          - name: statement_type
+            description: >
+              Statement
+          - name: sign_multiplier
+            description: >
+              −1 where the ledger holds the line with the opposite sign to the
+              statement.
+          - name: line_order
+            description: >
+              Line order
+          - name: category_l1
+            description: >
+              Category 1
+          - name: category_l2
+            description: >
+              Category 2
+          - name: category_l3
+            description: >
+              Category 3
+          - name: line_label
+            description: >
+              Line label
+          - name: tb_category
+            description: >
+              TB category
+          - name: deleted_at
+            description: >
+              Set when the row was soft-deleted, with deleted_by and delete_reason
+              beside it. Non-null rows are excluded by stg_statement_line.
+
+      - name: report_line
+        description: >
+          Report lines. The lines of the Group report, which is presented by
+          entity rather than by statement line. Owned by the tb_intake
+          application since migration 0004, replacing
+          seeds/reference/report_line.csv. No two live rows may share
+          (report_line_code) — a partial unique index enforces it. deleted_at is
+          a soft delete with a reason; a deleted row keeps its history and is
+          filtered out by stg_report_line.
+        columns:
+          - name: report_line_code
+            description: >
+              Report line code Part of the natural key.
+          - name: section
+            description: >
+              Section
+          - name: presentation_sign
+            description: >
+              Presentation sign
+          - name: line_order
+            description: >
+              Line order
+          - name: line_label
+            description: >
+              Line label
+          - name: deleted_at
+            description: >
+              Set when the row was soft-deleted, with deleted_by and delete_reason
+              beside it. Non-null rows are excluded by stg_report_line.
+
+      - name: report_line_map
+        description: >
+          Report line map. Which Group report line each local account rolls up
+          to — the account map's opposite number for the Group report. Owned by
+          the tb_intake application since migration 0004, replacing
+          seeds/reference/report_line_map.csv. No two live rows may share
+          (company_name, local_account_no) — a partial unique index enforces it.
+          deleted_at is a soft delete with a reason; a deleted row keeps its
+          history and is filtered out by stg_report_line_map.
+        columns:
+          - name: company_name
+            description: >
+              Entity Part of the natural key.
+          - name: local_account_no
+            description: >
+              Account Part of the natural key.
+          - name: report_line_code
+            description: >
+              Report line
+          - name: deleted_at
+            description: >
+              Set when the row was soft-deleted, with deleted_by and delete_reason
+              beside it. Non-null rows are excluded by stg_report_line_map.
+
+      - name: gl_account_attributes
+        description: >
+          GL account attributes. What the client's own chart says about each
+          account: its category, and whether it is an income or a balance line.
+          Owned by the tb_intake application since migration 0004, replacing
+          seeds/reference/gl_account_attributes.csv. No two live rows may share
+          (company_name, local_account_no) — a partial unique index enforces it.
+          deleted_at is a soft delete with a reason; a deleted row keeps its
+          history and is filtered out by stg_gl_account_attributes.
+        columns:
+          - name: company_name
+            description: >
+              Entity Part of the natural key.
+          - name: local_account_no
+            description: >
+              Account Part of the natural key.
+          - name: account_category
+            description: >
+              Account category
+          - name: income_balance
+            description: >
+              Income or balance
+          - name: debit_credit
+            description: >
+              Debit or credit
+          - name: source_name
+            description: >
+              Source name
+          - name: note
+            description: >
+              Note
+          - name: deleted_at
+            description: >
+              Set when the row was soft-deleted, with deleted_by and delete_reason
+              beside it. Non-null rows are excluded by stg_gl_account_attributes.
+
+      - name: fx_rate
+        description: >
+          FX rates. Closing and average rates to KES by currency and month.
+          Closing is applied to the SFP, average to the SCI, matching how the
+          client uses their own Rates tab. Owned by the tb_intake application
+          since migration 0004, replacing seeds/reference/fx_rate.csv. No two
+          live rows may share (currency, period, rate_type) — a partial unique
+          index enforces it. deleted_at is a soft delete with a reason; a
+          deleted row keeps its history and is filtered out by stg_fx_rate.
+        columns:
+          - name: currency
+            description: >
+              Currency Part of the natural key.
+          - name: period
+            description: >
+              The month this row applies to, as YYYY-MM. Part of the natural key.
+          - name: rate_type
+            description: >
+              Closing translates the SFP; average translates the SCI. Part of the
+              natural key.
+          - name: rate_to_kes
+            description: >
+              Units of this currency per one KES, as the pack states it. Ten decimal
+              places are kept because the client's Rates tab carries them.
+          - name: rate_source
+            description: >
+              Source
+          - name: deleted_at
+            description: >
+              Set when the row was soft-deleted, with deleted_by and delete_reason
+              beside it. Non-null rows are excluded by stg_fx_rate.
+
+      - name: tax_rate
+        description: >
+          Tax rates. The effective rate applied to each entity's profit before
+          tax, by month. Owned by the tb_intake application since migration
+          0004, replacing seeds/reference/tax_rate.csv. No two live rows may
+          share (company_name, period) — a partial unique index enforces it.
+          deleted_at is a soft delete with a reason; a deleted row keeps its
+          history and is filtered out by stg_tax_rate.
+        columns:
+          - name: company_name
+            description: >
+              Entity Part of the natural key.
+          - name: period
+            description: >
+              The month this row applies to, as YYYY-MM. Part of the natural key.
+          - name: tax_rate
+            description: >
+              A proportion, not a percentage: 0.3, not 30.
+          - name: basis
+            description: >
+              Basis
+          - name: source
+            description: >
+              Source
+          - name: notes
+            description: >
+              Notes
+          - name: deleted_at
+            description: >
+              Set when the row was soft-deleted, with deleted_by and delete_reason
+              beside it. Non-null rows are excluded by stg_tax_rate.
+
+      - name: budget
+        description: >
+          Group budget. The Group budget by report line and month, against which
+          the Group P&L reports variance. Owned by the tb_intake application
+          since migration 0004, replacing seeds/reference/budget.csv. No two
+          live rows may share (report_line_code, period) — a partial unique
+          index enforces it. deleted_at is a soft delete with a reason; a
+          deleted row keeps its history and is filtered out by stg_budget.
+        columns:
+          - name: report_line_code
+            description: >
+              Report line Part of the natural key.
+          - name: period
+            description: >
+              The month this row applies to, as YYYY-MM. Part of the natural key.
+          - name: amount_budget_kes
+            description: >
+              Budget (KES)
+          - name: deleted_at
+            description: >
+              Set when the row was soft-deleted, with deleted_by and delete_reason
+              beside it. Non-null rows are excluded by stg_budget.
+
+      - name: budget_subsidiary
+        description: >
+          Subsidiary budget. The same plan one level down: by entity, statement
+          line and month. Owned by the tb_intake application since migration
+          0004, replacing seeds/reference/budget_subsidiary.csv. No two live
+          rows may share (company_name, statement_line_code, period) — a partial
+          unique index enforces it. deleted_at is a soft delete with a reason; a
+          deleted row keeps its history and is filtered out by
+          stg_budget_subsidiary.
+        columns:
+          - name: company_name
+            description: >
+              Entity Part of the natural key.
+          - name: statement_line_code
+            description: >
+              Statement line Part of the natural key.
+          - name: period
+            description: >
+              The month this row applies to, as YYYY-MM. Part of the natural key.
+          - name: amount_budget_kes
+            description: >
+              Budget (KES)
+          - name: deleted_at
+            description: >
+              Set when the row was soft-deleted, with deleted_by and delete_reason
+              beside it. Non-null rows are excluded by stg_budget_subsidiary.
+
+      - name: tb_accrual
+        description: >
+          Trial balance accruals. The accrual column the client carries beside
+          the ledger in each entity tab, held separately so the ledger stays as
+          stated. Owned by the tb_intake application since migration 0004,
+          replacing seeds/reference/tb_accrual.csv. No two live rows may share
+          (company_name, period, local_account_no) — a partial unique index
+          enforces it. deleted_at is a soft delete with a reason; a deleted row
+          keeps its history and is filtered out by stg_tb_accrual.
+        columns:
+          - name: company_name
+            description: >
+              Entity Part of the natural key.
+          - name: period
+            description: >
+              The month this row applies to, as YYYY-MM. Part of the natural key.
+          - name: local_account_no
+            description: >
+              Account Part of the natural key.
+          - name: description
+            description: >
+              Description
+          - name: accrual_local
+            description: >
+              Accrual (local)
+          - name: client_column
+            description: >
+              The heading this came from in the pack, verbatim. It is how a renamed
+              column is spotted.
+          - name: source_tab
+            description: >
+              Source tab
+          - name: deleted_at
+            description: >
+              Set when the row was soft-deleted, with deleted_by and delete_reason
+              beside it. Non-null rows are excluded by stg_tb_accrual.
+
+      - name: manual_accruals
+        description: >
+          Manual accruals. Accrual reclassifications made by hand, outside the
+          pack's own accrual column. Owned by the tb_intake application since
+          migration 0004, replacing seeds/reference/manual_accruals.csv. No two
+          live rows may share (period, company_name, account_no) — a partial
+          unique index enforces it. deleted_at is a soft delete with a reason; a
+          deleted row keeps its history and is filtered out by
+          stg_manual_accruals.
+        columns:
+          - name: period
+            description: >
+              The month this row applies to, as YYYY-MM. Part of the natural key.
+          - name: company_name
+            description: >
+              Entity Part of the natural key.
+          - name: account_no
+            description: >
+              Account Part of the natural key.
+          - name: description
+            description: >
+              Description
+          - name: statement_line_code
+            description: >
+              Leave blank where the accrual is not yet mapped — it will show in the
+              trial balance but not the statements.
+          - name: accrual_amount_kes
+            description: >
+              Amount (KES)
+          - name: notes
+            description: >
+              Notes
+          - name: deleted_at
+            description: >
+              Set when the row was soft-deleted, with deleted_by and delete_reason
+              beside it. Non-null rows are excluded by stg_manual_accruals.
+
+      - name: manual_pl_adjustments
+        description: >
+          Manual P&L adjustments. Adjustments posted below profit before tax in
+          the Group report — exceptional items and the like. Owned by the
+          tb_intake application since migration 0004, replacing
+          seeds/reference/manual_pl_adjustments.csv. No two live rows may share
+          (period, report_line_code, entity_scope, adjustment_type) — a partial
+          unique index enforces it. deleted_at is a soft delete with a reason; a
+          deleted row keeps its history and is filtered out by
+          stg_manual_pl_adjustments.
+        columns:
+          - name: period
+            description: >
+              The month this row applies to, as YYYY-MM. Part of the natural key.
+          - name: report_line_code
+            description: >
+              Report line Part of the natural key.
+          - name: entity_scope
+            description: >
+              GROUP, or an entity code where the adjustment is specific to one. Part
+              of the natural key.
+          - name: adjustment_type
+            description: >
+              Adjustment type Part of the natural key.
+          - name: amount_kes
+            description: >
+              Amount (KES)
+          - name: notes
+            description: >
+              Notes
+          - name: deleted_at
+            description: >
+              Set when the row was soft-deleted, with deleted_by and delete_reason
+              beside it. Non-null rows are excluded by stg_manual_pl_adjustments.
+
+      - name: elimination_journal
+        description: >
+          Elimination journal. Intercompany eliminations, as journal lines. Each
+          one removes something the group reports twice. Owned by the tb_intake
+          application since migration 0004, replacing
+          seeds/reference/elimination_journal.csv. No two live rows may share
+          (journal_id, statement_line_code) — a partial unique index enforces
+          it. deleted_at is a soft delete with a reason; a deleted row keeps its
+          history and is filtered out by stg_elimination_journal.
+        columns:
+          - name: journal_id
+            description: >
+              Journal ID Part of the natural key.
+          - name: period
+            description: >
+              The month this row applies to, as YYYY-MM.
+          - name: journal_description
+            description: >
+              Description
+          - name: elimination_type
+            description: >
+              Elimination type
+          - name: entity_scope
+            description: >
+              Entity scope
+          - name: statement_line_code
+            description: >
+              Statement line Part of the natural key.
+          - name: statement_type
+            description: >
+              Statement
+          - name: debit_kes
+            description: >
+              Debit (KES)
+          - name: credit_kes
+            description: >
+              Credit (KES)
+          - name: posted
+            description: >
+              Posted
+          - name: notes
+            description: >
+              Notes
+          - name: deleted_at
+            description: >
+              Set when the row was soft-deleted, with deleted_by and delete_reason
+              beside it. Non-null rows are excluded by stg_elimination_journal.
+
+      - name: bad_debt_provision
+        description: >
+          Bad debt provision. The provision by ageing band, by entity and month.
+          Owned by the tb_intake application since migration 0004, replacing
+          seeds/reference/bad_debt_provision.csv. No two live rows may share
+          (period, company_name, statement_line, days_past_due) — a partial
+          unique index enforces it. deleted_at is a soft delete with a reason; a
+          deleted row keeps its history and is filtered out by
+          stg_bad_debt_provision.
+        columns:
+          - name: period
+            description: >
+              The month this row applies to, as YYYY-MM. Part of the natural key.
+          - name: company_name
+            description: >
+              Entity Part of the natural key.
+          - name: statement_line
+            description: >
+              Statement line Part of the natural key.
+          - name: days_past_due
+            description: >
+              Days past due Part of the natural key.
+          - name: amount_kes
+            description: >
+              Amount (KES)
+          - name: deleted_at
+            description: >
+              Set when the row was soft-deleted, with deleted_by and delete_reason
+              beside it. Non-null rows are excluded by stg_bad_debt_provision.
+

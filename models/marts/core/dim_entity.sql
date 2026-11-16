@@ -18,4 +18,4 @@ select
     parent_entity_code,
     is_active,
     {{ dbt_utils.generate_surrogate_key(['entity_code']) }}  as entity_key
-from {{ ref('entity') }}
+from {{ ref('stg_entity') }}

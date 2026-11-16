@@ -61,7 +61,7 @@ plan as (
         statement_line_code,
         period,
         cast(amount_budget_kes as {{ dbt.type_numeric() }})  as amount_budget_kes
-    from {{ ref('budget_subsidiary') }}
+    from {{ ref('stg_budget_subsidiary') }}
 )
 
 select
