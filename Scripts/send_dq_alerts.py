@@ -805,7 +805,8 @@ def main() -> int:
 
     os.makedirs(args.out, exist_ok=True)
     log_path = os.path.join(args.out, "alert_log.csv")
-    already = read_log(log_path, {mode})
+    # never send a real recipient the same build twice; tests and dry runs can repeat
+    already = read_log(log_path, {mode}) if mode == "sent" else set()
     stamp = dt.datetime.now().isoformat(timespec="seconds")
     server = smtp_connect(smtp) if smtp else None
     sender = smtp["sender"] if smtp else DRY_RUN_SENDER
