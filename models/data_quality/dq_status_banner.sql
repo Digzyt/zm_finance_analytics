@@ -41,7 +41,7 @@ periods as (
 expected as (
     -- Uganda is equity-accounted: it has no trial balance in the pack.
     select count(*) as entities_expected
-    from {{ ref('entity') }}
+    from {{ ref('stg_entity') }}
     where consolidation_method <> 'Equity'
 ),
 

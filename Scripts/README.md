@@ -428,7 +428,23 @@ python Scripts/send_dq_alerts.py              # dry run: .eml files + alert_log.
   `DQ_SMTP_PORT` and `DQ_ALERT_FROM` have defaults. each summary links to the ZM Finance
   reports in Power BI (`DQ_REPORT_URL` overrides the link). Addresses still on `@example.com` placeholders are never sent to.
 - **Recipients:** every route goes to Karithi until the area owners are named (see `notes`).
-- **Not done yet:** running this automatically after each build. For now run it by hand after `dbt build`.
+- **Automatic runs:** `run_build_and_alerts.py` (below) does the build and the send together; it needs
+  a scheduler on an always-on machine. Until one is set up, run the send by hand after `dbt build`.
 - The first build after `dq_alerts` is deployed is the **baseline**: nothing to compare with, so nothing is written.
 - `alert_log.csv` records every summary; a person is never given the same build twice.
 - History lives in `dq_alert_runs` and `dq_failure_history`, appended each build and kept by `--full-refresh`.
+
+---
+
+## `run_build_and_alerts.py` - the unattended routine
+
+What a scheduler runs (cron on the server, Windows Task Scheduler, or the intake app after
+an upload): `dbt build`, then `send_dq_alerts.py --send`. If the build fails, no alerts go out
+and a short failure notice goes to `DQ_ALERT_ADMIN` instead. One run at a time; each run logs to
+`logs/scheduled/`. Settings and cron / `schtasks` examples are at the top of the script.
+
+```bash
+python Scripts/run_build_and_alerts.py                          # full build, real send
+python Scripts/run_build_and_alerts.py --selector after_tb_upload
+python Scripts/run_build_and_alerts.py --dry-run                # alerts as files only
+```

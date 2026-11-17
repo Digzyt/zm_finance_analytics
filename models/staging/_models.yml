@@ -142,3 +142,375 @@ models:
         tests: [not_null]
       - name: client_name
         tests: [not_null]
+
+  # --- reference data, owned by the tb_intake app ---
+  #
+  # Generated from tb_intake/core/refdata.py. The natural-key test on
+  # each one is the warehouse-side counterpart of the partial unique
+  # index in the intake schema: the index guards the app's writes, this
+  # guards the seed route too, and a duplicate on either is the same
+  # double-count.
+
+  - name: stg_entity
+    description: >
+      Entity register. Who is in the group, in what currency, and how each one
+      consolidates. Read through reference_source(): intake.entity by default,
+      the seed under --vars 'reference_source: seed'.
+    columns:
+      - name: entity_code
+        tests:
+          - not_null
+      - name: entity_name
+        tests:
+          - not_null
+      - name: functional_ccy
+        tests:
+          - not_null
+      - name: consolidation_method
+        tests:
+          - not_null
+      - name: parent_entity_code
+      - name: is_active
+        tests:
+          - not_null
+      - name: region
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns:
+              - entity_code
+
+  - name: stg_statement_line
+    description: >
+      Statement lines. The canonical SCI and SFP line catalogue every mapped
+      account rolls up to. Read through reference_source():
+      intake.statement_line by default, the seed under --vars
+      'reference_source: seed'.
+    columns:
+      - name: statement_line_code
+        tests:
+          - not_null
+      - name: statement_type
+        tests:
+          - not_null
+      - name: sign_multiplier
+        tests:
+          - not_null
+      - name: line_order
+        tests:
+          - not_null
+      - name: category_l1
+      - name: category_l2
+      - name: category_l3
+      - name: line_label
+        tests:
+          - not_null
+      - name: tb_category
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns:
+              - statement_line_code
+
+  - name: stg_report_line
+    description: >
+      Report lines. The lines of the Group report, which is presented by
+      entity rather than by statement line. Read through reference_source():
+      intake.report_line by default, the seed under --vars 'reference_source:
+      seed'.
+    columns:
+      - name: report_line_code
+        tests:
+          - not_null
+      - name: section
+        tests:
+          - not_null
+      - name: presentation_sign
+        tests:
+          - not_null
+      - name: line_order
+        tests:
+          - not_null
+      - name: line_label
+        tests:
+          - not_null
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns:
+              - report_line_code
+
+  - name: stg_report_line_map
+    description: >
+      Report line map. Which Group report line each local account rolls up to
+      — the account map's opposite number for the Group report. Read through
+      reference_source(): intake.report_line_map by default, the seed under
+      --vars 'reference_source: seed'.
+    columns:
+      - name: company_name
+        tests:
+          - not_null
+      - name: local_account_no
+        tests:
+          - not_null
+      - name: report_line_code
+        tests:
+          - not_null
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns:
+              - company_name
+              - local_account_no
+
+  - name: stg_gl_account_attributes
+    description: >
+      GL account attributes. What the client's own chart says about each
+      account: its category, and whether it is an income or a balance line.
+      Read through reference_source(): intake.gl_account_attributes by
+      default, the seed under --vars 'reference_source: seed'.
+    columns:
+      - name: company_name
+        tests:
+          - not_null
+      - name: local_account_no
+        tests:
+          - not_null
+      - name: account_category
+      - name: income_balance
+      - name: debit_credit
+      - name: source_name
+      - name: note
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns:
+              - company_name
+              - local_account_no
+
+  - name: stg_fx_rate
+    description: >
+      FX rates. Closing and average rates to KES by currency and month.
+      Closing is applied to the SFP, average to the SCI, matching how the
+      client uses their own Rates tab. Read through reference_source():
+      intake.fx_rate by default, the seed under --vars 'reference_source:
+      seed'.
+    columns:
+      - name: currency
+        tests:
+          - not_null
+      - name: period
+        tests:
+          - not_null
+      - name: rate_type
+        tests:
+          - not_null
+      - name: rate_to_kes
+        tests:
+          - not_null
+      - name: rate_source
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns:
+              - currency
+              - period
+              - rate_type
+
+  - name: stg_tax_rate
+    description: >
+      Tax rates. The effective rate applied to each entity's profit before
+      tax, by month. Read through reference_source(): intake.tax_rate by
+      default, the seed under --vars 'reference_source: seed'.
+    columns:
+      - name: company_name
+        tests:
+          - not_null
+      - name: period
+        tests:
+          - not_null
+      - name: tax_rate
+        tests:
+          - not_null
+      - name: basis
+      - name: source
+      - name: notes
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns:
+              - company_name
+              - period
+
+  - name: stg_budget
+    description: >
+      Group budget. The Group budget by report line and month, against which
+      the Group P&L reports variance. Read through reference_source():
+      intake.budget by default, the seed under --vars 'reference_source:
+      seed'.
+    columns:
+      - name: report_line_code
+        tests:
+          - not_null
+      - name: period
+        tests:
+          - not_null
+      - name: amount_budget_kes
+        tests:
+          - not_null
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns:
+              - report_line_code
+              - period
+
+  - name: stg_budget_subsidiary
+    description: >
+      Subsidiary budget. The same plan one level down: by entity, statement
+      line and month. Read through reference_source():
+      intake.budget_subsidiary by default, the seed under --vars
+      'reference_source: seed'.
+    columns:
+      - name: company_name
+        tests:
+          - not_null
+      - name: statement_line_code
+        tests:
+          - not_null
+      - name: period
+        tests:
+          - not_null
+      - name: amount_budget_kes
+        tests:
+          - not_null
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns:
+              - company_name
+              - statement_line_code
+              - period
+
+  - name: stg_manual_accruals
+    description: >
+      Manual accruals. Accrual reclassifications made by hand, outside the
+      pack's own accrual column. Read through reference_source():
+      intake.manual_accruals by default, the seed under --vars
+      'reference_source: seed'.
+    columns:
+      - name: period
+        tests:
+          - not_null
+      - name: company_name
+        tests:
+          - not_null
+      - name: account_no
+        tests:
+          - not_null
+      - name: description
+      - name: statement_line_code
+      - name: accrual_amount_kes
+        tests:
+          - not_null
+      - name: notes
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns:
+              - period
+              - company_name
+              - account_no
+
+  - name: stg_manual_pl_adjustments
+    description: >
+      Manual P&L adjustments. Adjustments posted below profit before tax in
+      the Group report — exceptional items and the like. Read through
+      reference_source(): intake.manual_pl_adjustments by default, the seed
+      under --vars 'reference_source: seed'.
+    columns:
+      - name: period
+        tests:
+          - not_null
+      - name: report_line_code
+        tests:
+          - not_null
+      - name: entity_scope
+        tests:
+          - not_null
+      - name: adjustment_type
+        tests:
+          - not_null
+      - name: amount_kes
+        tests:
+          - not_null
+      - name: notes
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns:
+              - period
+              - report_line_code
+              - entity_scope
+              - adjustment_type
+
+  - name: stg_elimination_journal
+    description: >
+      Elimination journal. Intercompany eliminations, as journal lines. Each
+      one removes something the group reports twice. Read through
+      reference_source(): intake.elimination_journal by default, the seed
+      under --vars 'reference_source: seed'.
+    columns:
+      - name: journal_id
+        tests:
+          - not_null
+      - name: period
+        tests:
+          - not_null
+      - name: journal_description
+      - name: elimination_type
+      - name: entity_scope
+      - name: statement_line_code
+        tests:
+          - not_null
+      - name: statement_type
+      - name: debit_kes
+      - name: credit_kes
+      - name: posted
+      - name: notes
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns:
+              - journal_id
+              - statement_line_code
+
+  - name: stg_bad_debt_provision
+    description: >
+      Bad debt provision. The provision by ageing band, by entity and month.
+      Read through reference_source(): intake.bad_debt_provision by default,
+      the seed under --vars 'reference_source: seed'.
+    columns:
+      - name: period
+        tests:
+          - not_null
+      - name: company_name
+        tests:
+          - not_null
+      - name: statement_line
+        tests:
+          - not_null
+      - name: days_past_due
+        tests:
+          - not_null
+      - name: amount_kes
+        tests:
+          - not_null
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns:
+              - period
+              - company_name
+              - statement_line
+              - days_past_due

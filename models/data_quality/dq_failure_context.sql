@@ -63,7 +63,7 @@ lines_per_category as (
         tb_category,
         count(*)                                                             as line_count,
         max(line_label)                                                      as line_label
-    from {{ ref('statement_line') }}
+    from {{ ref('stg_statement_line') }}
     where tb_category is not null
     group by tb_category
 ),

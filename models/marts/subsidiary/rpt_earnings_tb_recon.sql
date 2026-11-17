@@ -122,7 +122,7 @@ left join {{ ref('dim_entity') }} e
        on e.entity_code = m.company_name
 left join {{ ref('dim_statement_line') }} d
        on d.statement_line_code = m.statement_line_code
-left join {{ ref('fx_rate') }} f
+left join {{ ref('stg_fx_rate') }} f
        on f.currency  = c.currency
       and f.period    = m.period
       and f.rate_type = 'AVERAGE'

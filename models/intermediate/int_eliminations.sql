@@ -25,12 +25,12 @@
 -- =============================================================================
 
 with elims as (
-    select * from {{ ref('elimination_journal') }}
+    select * from {{ ref('stg_elimination_journal') }}
 ),
 
 sl as (
     select statement_line_code, statement_type, sign_multiplier
-    from {{ ref('statement_line') }}
+    from {{ ref('stg_statement_line') }}
 )
 
 select

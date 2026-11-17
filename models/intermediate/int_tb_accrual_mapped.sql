@@ -43,15 +43,15 @@ amap as (
 ),
 
 sl as (
-    select * from {{ ref('statement_line') }}
+    select * from {{ ref('stg_statement_line') }}
 ),
 
 ent as (
-    select * from {{ ref('entity') }}
+    select * from {{ ref('stg_entity') }}
 ),
 
 fx as (
-    select * from {{ ref('fx_rate') }}
+    select * from {{ ref('stg_fx_rate') }}
 ),
 
 mapped as (

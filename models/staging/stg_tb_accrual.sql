@@ -18,9 +18,17 @@
 --   intake  read straight off intake.v_tb_snapshot_active, which already lands
 --           all five of the client's columns. Nothing to maintain by hand: a
 --           month that is uploaded is a month whose accruals are present.
---   seed    the hand-built tb_accrual.csv seed, produced by
+--   seed    the hand-built accrual overlay, produced by
 --           Scripts/extract_accruals.py. Monthly MOVEMENTS, accumulated here by
 --           cross-joining the period spine.
+--
+--           Since migration 0004 this branch reads it through
+--           `reference_source()`, so "seed" now means intake.tb_accrual --
+--           the app's Reference data screen -- and the tb_accrual.csv seed is
+--           one level further back, under `--vars 'reference_source: seed'`.
+--           The branch keeps its name because `tb_source` selects between the
+--           TB pack and the hand-maintained overlay, which is still what it
+--           does; where the overlay is STORED is the other var's business.
 --
 -- WHY THE SWITCH. The seed duplicated data the warehouse already held, and was
 -- kept in step by a script carrying its own month list in Scripts/mapping/
@@ -99,7 +107,18 @@ where abs(accrual_local) > 0.005
 {% else %}
 
 with accrual as (
-    select * from {{ ref('tb_accrual') }}
+    -- Through `reference_source()` since migration 0004: the accrual table is
+    -- written by the app's Reference data screen, and the seed is the
+    -- historical fallback under `--vars 'reference_source: seed'`.
+    {{ reference_source('tb_accrual', [
+        'company_name',
+        'period',
+        'local_account_no',
+        'description',
+        'accrual_local',
+        'client_column',
+        'source_tab',
+    ]) }}
 ),
 
 periods as (

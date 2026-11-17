@@ -40,7 +40,7 @@ joined as (
     from src s
     left join {{ ref('dim_entity') }} e
            on e.entity_code = s.company_name
-    left join {{ ref('fx_rate') }} f
+    left join {{ ref('stg_fx_rate') }} f
            on f.currency  = e.functional_ccy
           and f.period    = s.period
           and f.rate_type = 'CLOSING'

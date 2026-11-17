@@ -105,7 +105,7 @@ c11 as (
                   || round(sum(coalesce(cast(debit_kes  as numeric(20,4)), 0)
                              - coalesce(cast(credit_kes as numeric(20,4)), 0)), 2)
              else null end                                                         as fail_reason
-    from {{ ref('elimination_journal') }}
+    from {{ ref('stg_elimination_journal') }}
     group by journal_id, period
 ),
 
@@ -113,7 +113,7 @@ c11 as (
 group_income as (
     select period, report_line_code,
            sum(cast(amount_budget_kes as numeric(20,4))) as group_kes
-    from {{ ref('budget') }}
+    from {{ ref('stg_budget') }}
     where report_line_code in ('zaac_revenue','cp_revenue','zarib_revenue',
                                'zhl_interest','zamre_revenue','mena_revenue')
     group by period, report_line_code
@@ -130,8 +130,8 @@ entity_of as (
 sub_income as (
     select b.period, e.report_line_code,
            sum(cast(b.amount_budget_kes as numeric(20,4))) as sub_kes
-    from {{ ref('budget_subsidiary') }} b
-    join {{ ref('statement_line') }} sl on sl.statement_line_code = b.statement_line_code
+    from {{ ref('stg_budget_subsidiary') }} b
+    join {{ ref('stg_statement_line') }} sl on sl.statement_line_code = b.statement_line_code
     join entity_of e on e.company_name = b.company_name
     where sl.category_l1 = 'INCOME'
     group by b.period, e.report_line_code
@@ -200,7 +200,7 @@ c18 as (
              then 'Missing ' || n.rt || ' rate for ' || n.ccy || ' ' || n.period
              else null end                                                         as fail_reason
     from fx_need n
-    left join {{ ref('fx_rate') }} f
+    left join {{ ref('stg_fx_rate') }} f
            on f.currency = n.ccy and f.period = n.period and f.rate_type = n.rt
 ),
 
@@ -310,7 +310,7 @@ c25 as (
         case when k.local_account_no is null
              then 'report_line_map row has no live account_map row (orphan)'
              else null end                                                         as fail_reason
-    from {{ ref('report_line_map') }} r
+    from {{ ref('stg_report_line_map') }} r
     left join am_keys k
            on k.company_name = r.company_name and k.local_account_no = r.local_account_no
 ),
@@ -474,7 +474,7 @@ c29_ours_rows as (
            coalesce(sl.tb_category, '(unmapped)')                                 as tb_category,
            t.amount_kes * coalesce(sl.sign_multiplier, 1)                          as kes
     from {{ ref('int_tb_with_accruals') }} t
-    left join {{ ref('statement_line') }} sl
+    left join {{ ref('stg_statement_line') }} sl
            on sl.statement_line_code = t.statement_line_code
     union all
     select company_name, period, 'Income Statement-Expenses', tax_adjustment_kes
@@ -548,7 +548,7 @@ c30_file_periods as (
     {% for f in c30_files %}
     select cast('{{ f }}' as {{ dbt.type_string() }}) as file_name,
            cast(period as {{ dbt.type_string() }})    as period
-    from {{ ref(f) }}
+    from {{ ref('stg_' ~ f) }}
     group by 2
     {% if not loop.last %}union all{% endif %}
     {% endfor %}
@@ -581,7 +581,7 @@ c30_file_coverage as (
 ),
 c30_tax_rates as (
     select company_name, cast(period as {{ dbt.type_string() }}) as period
-    from {{ ref('tax_rate') }}
+    from {{ ref('stg_tax_rate') }}
     group by 1, 2
 ),
 c30_tax_accounts as (
@@ -682,7 +682,7 @@ c31 as (
                   || round(cast(j.debtors_kes - j.tb_kes as numeric(20,2)), 0)
              else null end                                                         as fail_reason
     from c31_joined j
-    join {{ ref('entity') }} e
+    join {{ ref('stg_entity') }} e
       on e.entity_code = j.company_name
      and e.consolidation_method <> 'Equity'
 ),
