@@ -79,6 +79,7 @@ MONTH_FILES = [
     ('2026-07', '2026-07-31', 'July 2026 Consolidated Accounts.xlsx'),
     ('2026-08', '2026-08-31', 'YTD August 2026 Consolidated Accounts.xlsx'),
     ('2026-09', '2026-09-30', 'YTD September 2026 Consolidated Accounts.xlsx'),
+    ('2026-10', '2026-10-31', '1. YTD October 2026 Consolidated Accounts.xlsx'),
 ]
 
 # tab -> (seed suffix, company_name used in the models, currency, synthetic-code prefix)
@@ -477,7 +478,14 @@ def resolve_codes(observed, codebook, overrides, bridge):
         # that would silently merge balances the client keeps apart (e.g. ZHL
         # 'Bank Charges' and 'General expense', DRC's two petty-cash accounts).
         # Keep the best-evidenced description on the bare code, suffix the rest.
-        rank = {'EXISTING_SEED': 0, 'RAW_TB_BRIDGE': 0, 'AMOUNT_MATCH+NAME': 0,
+        #
+        # The one exception is RENAME_PINNED: a code_overrides row declaring that
+        # a client rewording (typo fix, respacing) is the SAME account as an
+        # existing code. Those rows share the code on purpose, so they are left
+        # out of the guard — otherwise the guard would split the account anyway
+        # and re-key its *earlier* history onto a new '.2' code (pt.33).
+        rank = {'RENAME_PINNED': 0,
+                'EXISTING_SEED': 0, 'RAW_TB_BRIDGE': 0, 'AMOUNT_MATCH+NAME': 0,
                 'CLIENT_RECODE': 0, 'AMOUNT_MATCH': 1, 'BLANK_CODE_PINNED': 0,
                 'DUP_SPLIT': 0, 'ALPHA_FIRST': 1, 'SOURCE_CODE_CONFIRMED': 1,
                 'ALIAS_BY_DESCRIPTION': 2, 'SOURCE_CODE_NEW': 2,
@@ -485,6 +493,8 @@ def resolve_codes(observed, codebook, overrides, bridge):
                 'DUP_SUFFIX': 4, 'SYNTHETIC': 5}
         by_assigned = collections.defaultdict(list)
         for k, v in out.items():
+            if v[1] == 'RENAME_PINNED':
+                continue
             by_assigned[v[0]].append(k)
         for code, keys in sorted(by_assigned.items()):
             # Same description arriving under two source codes is ONE account the
