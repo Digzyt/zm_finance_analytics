@@ -447,4 +447,10 @@ and a short failure notice goes to `DQ_ALERT_ADMIN` instead. One run at a time; 
 python Scripts/run_build_and_alerts.py                          # full build, real send
 python Scripts/run_build_and_alerts.py --selector after_tb_upload
 python Scripts/run_build_and_alerts.py --dry-run                # alerts as files only
+python Scripts/run_build_and_alerts.py --if-changed             # build only if new data landed
+python Scripts/run_build_and_alerts.py --check-only             # is a build due? (reads only)
 ```
+
+`--if-changed` is what the scheduler runs every 15 minutes. It builds only when a pack upload,
+a mapping or any app-owned reference table changed after the last build started (per
+`data_quality.dq_run_log`); otherwise it exits in a second. The app and dbt share only tables.

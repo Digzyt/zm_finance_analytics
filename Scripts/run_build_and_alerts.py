@@ -23,12 +23,31 @@ SETTINGS (environment variables; passwords are never printed or written)
     DBT_TARGET         dbt target to build (default finance_pg)
     DBT_PROFILES_DIR   where profiles.yml lives, if not the default
 
+ONLY WHEN SOMETHING CHANGED (--if-changed)
+The app and the warehouse share only tables: nothing in the app calls dbt. With
+--if-changed the runner first asks the database whether anything landed since
+the last build started, and exits in a second if not:
+
+    intake.tb_upload_event     a pack uploaded, published or withdrawn
+    intake.account_map         a mapping created, edited or deleted
+    the 14 reference tables    FX, tax, budget, ... created, edited or deleted
+
+"The last build" is the latest row in data_quality.dq_run_log whatever its
+outcome, so a build that keeps failing is not retried every few minutes; the
+next change, or a run without --if-changed, tries again. This is what a
+scheduler runs every 15 minutes; on Fabric the same query becomes the first
+step of a Data Factory pipeline.
+
 USAGE
     python Scripts/run_build_and_alerts.py                       # full build, real send
+    python Scripts/run_build_and_alerts.py --if-changed          # build only if new data landed
+    python Scripts/run_build_and_alerts.py --check-only          # say whether a build is due, do nothing
     python Scripts/run_build_and_alerts.py --selector after_tb_upload
     python Scripts/run_build_and_alerts.py --dry-run             # build, alerts as files only
 
 SCHEDULING EXAMPLES
+    cron, every 15 minutes, building only when something changed:
+        */15 * * * *  cd /opt/zm_finance_analytics && .venv/bin/python Scripts/run_build_and_alerts.py --if-changed
     cron, nightly at 02:00 EAT (server clock in UTC):
         0 23 * * *  cd /opt/zm_finance_analytics && .venv/bin/python Scripts/run_build_and_alerts.py
     Windows Task Scheduler, nightly at 02:00:
@@ -48,6 +67,54 @@ REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LOG_DIR = os.path.join(REPO, "logs", "scheduled")
 LOCK = os.path.join(LOG_DIR, "run.lock")
 LOCK_STALE_HOURS = 6          # a lock older than this is from a crashed run
+
+# The app-owned reference tables (macros/reference_source.sql) plus the map.
+# Each carries created_at / updated_at / deleted_at, readable by the build login.
+CHANGE_TABLES = ["account_map", "entity", "statement_line", "report_line", "report_line_map",
+                 "gl_account_attributes", "fx_rate", "tax_rate", "budget", "budget_subsidiary",
+                 "tb_accrual", "manual_accruals", "manual_pl_adjustments", "elimination_journal",
+                 "bad_debt_provision"]
+
+
+def db_connect():
+    """Read-only connection with the same settings send_dq_alerts.py uses."""
+    import psycopg2
+    pw = os.environ.get("PG_PASSWORD")
+    if not pw:
+        sys.exit("PG_PASSWORD is not set in this shell. It is the same variable dbt uses.")
+    conn = psycopg2.connect(host=os.environ.get("PGHOST", "34.237.110.36"),
+                            port=int(os.environ.get("PGPORT", "5432")),
+                            user=os.environ.get("PGUSER", "dylangathia"), password=pw,
+                            dbname=os.environ.get("PGDATABASE", "finance"), connect_timeout=30)
+    conn.set_session(readonly=True)
+    return conn
+
+
+def change_status(conn):
+    """-> (due, reason). Due when anything in intake changed after the last build started."""
+    cur = conn.cursor()
+    cur.execute("select max(started_at) from data_quality.dq_run_log where command = 'build'")
+    last_build = cur.fetchone()[0]
+    changes = []
+    cur.execute("select max(occurred_at) from intake.tb_upload_event")
+    changes.append(("a pack upload", cur.fetchone()[0]))
+    for t in CHANGE_TABLES:
+        try:
+            cur.execute(f"select greatest(max(created_at), max(updated_at), max(deleted_at)) from intake.{t}")
+            changes.append((f"intake.{t}", cur.fetchone()[0]))
+        except Exception:                                # a table the app has not created yet
+            conn.rollback()
+    changes = [(what, when) for what, when in changes if when is not None]
+    if last_build is None:
+        return True, "no build recorded yet"
+    newer = sorted((when, what) for what, when in changes if when > last_build)
+    if not newer:
+        latest = max((when for _, when in changes), default=None)
+        return False, f"nothing changed since the last build ({last_build:%d %b %H:%M} UTC; latest change {latest:%d %b %H:%M} UTC)" \
+            if latest else "nothing changed since the last build"
+    whats = sorted({what for _, what in newer})
+    return True, (f"changes since the last build ({last_build:%d %b %H:%M} UTC) in {', '.join(whats)}; "
+                  f"latest {newer[-1][0]:%d %b %H:%M} UTC")
 
 
 def acquire_lock():
@@ -98,7 +165,26 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--selector", help="build only this selector (default: full dbt build)")
     ap.add_argument("--dry-run", action="store_true", help="write the alerts as files, send nothing")
+    ap.add_argument("--if-changed", action="store_true",
+                    help="build only if a pack, mapping or reference data changed since the last build")
+    ap.add_argument("--check-only", action="store_true",
+                    help="say whether a build is due, and do nothing else")
     args = ap.parse_args()
+
+    reason = "run without --if-changed"
+    if args.if_changed or args.check_only:
+        try:
+            conn = db_connect()
+            try:
+                due, reason = change_status(conn)
+            finally:
+                conn.close()
+        except Exception as e:                           # unreachable DB: say so, no notice spam
+            print(f"Could not check for changes: {type(e).__name__}: {str(e).strip()[:200]}")
+            return 1
+        print(("Build due: " if due else "No build: ") + reason)
+        if args.check_only or not due:
+            return 0
 
     if not acquire_lock():
         print("Another run is still going (logs/scheduled/run.lock). Exiting.")
@@ -107,7 +193,7 @@ def main() -> int:
     log_path = os.path.join(LOG_DIR, f"run_{stamp}.log")
     try:
         with open(log_path, "w", encoding="utf-8") as log:
-            log.write(f"Scheduled run {stamp}\n")
+            log.write(f"Scheduled run {stamp}\nWhy: {reason}\n")
             target = os.environ.get("DBT_TARGET", "finance_pg")
             build = ["dbt", "build", "--target", target]
             if args.selector:
