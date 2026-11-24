@@ -75,7 +75,8 @@ SEED = os.path.join(PROJECT, 'seeds', 'reference', 'budget.csv')
 SEED_SUB = os.path.join(PROJECT, 'seeds', 'reference', 'budget_subsidiary.csv')
 
 MONTHS = [('Jan', '2026-01'), ('Feb', '2026-02'), ('Mar', '2026-03'),
-          ('April', '2026-04'), ('May', '2026-05'), ('June', '2026-06')]
+          ('April', '2026-04'), ('May', '2026-05'), ('June', '2026-06'),
+          ('July', '2026-07'), ('Aug', '2026-08'), ('Sept', '2026-09'), ('Oct', '2026-10')]
 
 # Jan/Feb wording -> the wording used from March onwards
 LABEL_ALIASES = {
@@ -120,8 +121,19 @@ BY_NATURE = [
     ('depreciation',        'Depreciation'),
     ('motor_vehicle',       'Motor Vehicle Expenses'),
     ('general_expenses',    'General Expenses'),
+    # C&P budgets 'Management Expense' from July 2026 (389,000 a month, 559,870 from
+    # September). The Group P&L has no management-expense line, and C&P's actual
+    # (CP-MGMTFEES) has no report_line_map row either, so both would fall out of the
+    # group view. Rolled into General Expenses; its report_line_map row should say
+    # the same so budget and actual meet on one line.
+    ('general_expenses',    'Management Expense'),
     ('finance_costs',       'Finance cost'),
 ]
+BY_NATURE_CODES = list(dict.fromkeys(c for c, _ in BY_NATURE))     # each code once, in order
+
+
+def by_nature_labels(code):
+    return [lab for c, lab in BY_NATURE if c == code]
 
 # no budget is provided for these; emitted at zero so the variance column reads 0
 # rather than NULL, matching how the earlier April-only seed behaved
@@ -219,8 +231,9 @@ def read_workbook(path):
         blocks = [(c, str(ws.cell(1, c).value).strip())
                   for c in range(1, ws.max_column + 1) if ws.cell(1, c).value]
         for col, entity in blocks:
-            if entity.upper() == 'TOTAL':
-                continue                       # the client's own cross-check column
+            if entity not in ENTITY_CODE:
+                continue                       # TOTAL / TOTAL MTD / TOTAL YTD / Group Report:
+                                               # the client's own cross-check columns
             measures = {}
             for off in range(3):
                 c = col + off
@@ -262,8 +275,8 @@ def build(data, measure):
     for _, period in MONTHS:
         for code, entities in INCOME.items():
             rows.append((code, period, ytd(period, entities, 'Total Income')))
-        for code, label in BY_NATURE:
-            rows.append((code, period, ytd(period, KENYA, label)))
+        for code in BY_NATURE_CODES:            # a line fed by two labels is added once
+            rows.append((code, period, sum(ytd(period, KENYA, lab) for lab in by_nature_labels(code))))
         for code in ZERO_LINES:
             rows.append((code, period, 0.0))
         for code, entities in EXPENSE_TOTALS.items():
@@ -271,7 +284,7 @@ def build(data, measure):
     return rows
 
 
-def build_subsidiary(data):
+def build_subsidiary(data, measure='budget'):
     """-> [(entity_code, statement_line_code, period, budget_kes)]
 
     No aggregation at all — one row per entity per line per period, cumulated MTD
@@ -295,7 +308,7 @@ def build_subsidiary(data):
                 for _, p in MONTHS:
                     if p > period:
                         break
-                    bud += data.get((p, entity, label, 'budget'), 0.0)
+                    bud += data.get((p, entity, label, measure), 0.0)
                 if abs(bud) < 0.005:
                     continue
                 rows.append((code, line, period, round(bud * sign, 2)))
@@ -326,7 +339,7 @@ def check_subsidiary(sub, group):
             if abs(got - want) > 1.0:
                 fails.append(f'{period} {gcode}: subsidiary {got:,.2f} != group {want:,.2f}')
         # the Kenyan by-nature lines, in aggregate
-        want = sum(g.get((c, period), 0.0) for c, _ in BY_NATURE)
+        want = sum(g.get((c, period), 0.0) for c in BY_NATURE_CODES)
         got = sum(by.get((period, e, False), 0.0) for e in KENYA)
         if abs(got - want) > 1.0:
             fails.append(f'{period} Kenya by-nature: subsidiary {got:,.2f} != group {want:,.2f}')
@@ -349,11 +362,11 @@ def checks(data, rows, seen_labels, measure):
             fails.append(f'{period}: Kenya by-nature {by_nature:,.2f} != '
                          f'Total Expenses {stated:,.2f} (diff {by_nature - stated:,.2f})')
 
-    # 2. 'Management Expense' has no report_line_code. Fine while only the African
-    #    entities use it (they roll up as a total); a problem the moment Kenya does.
+    # 2. 'Management Expense' needs a home once a Kenyan entity budgets it (C&P from
+    #    July 2026, now rolled into general_expenses). Still fails if that is undone.
     for _, period in MONTHS:
         stray = sum(month(period, e, 'Management Expense') for e in KENYA)
-        if abs(stray) > 1.0:
+        if abs(stray) > 1.0 and 'Management Expense' not in {lab for _, lab in BY_NATURE}:
             fails.append(f'{period}: a Kenyan entity now budgets Management Expense '
                          f'({stray:,.2f}) and it has no report_line_code')
 
@@ -384,10 +397,10 @@ def checks(data, rows, seen_labels, measure):
         periods = [p for _, p in MONTHS if p in series]
         for prev, cur in zip(periods, periods[1:]):
             entities = (INCOME.get(code) or EXPENSE_TOTALS.get(code) or KENYA)
-            label = ('Total Income' if code in INCOME else
-                     'Total Expenses' if code in EXPENSE_TOTALS else
-                     dict((c, l) for c, l in BY_NATURE)[code])
-            delta = sum(month(cur, e, label) for e in entities)
+            labels = (['Total Income'] if code in INCOME else
+                      ['Total Expenses'] if code in EXPENSE_TOTALS else
+                      by_nature_labels(code))
+            delta = sum(month(cur, e, lab) for e in entities for lab in labels)
             if abs((series[prev] + delta) - series[cur]) > 1.0:
                 fails.append(f'{code} {cur}: cumulation broken')
     return fails
@@ -400,6 +413,9 @@ def main():
     ap.add_argument('--workbook', default=WORKBOOK)
     ap.add_argument('--seed', default=SEED)
     ap.add_argument('--seed-subsidiary', default=SEED_SUB)
+    ap.add_argument('--prior-year', metavar='DIR',
+                    help='also write last year\'s YTD actuals (the LYMTD columns, cumulated) to '
+                         'DIR/prior_year.csv (group) and DIR/prior_year_subsidiary.csv (entity)')
     a = ap.parse_args()
 
     if not os.path.exists(a.workbook):
@@ -413,13 +429,25 @@ def main():
     sub = build_subsidiary(data)
     fails += check_subsidiary(sub, rows)
 
+    prior = prior_sub = None
+    if a.prior_year:
+        # Last year's same-period YTD actual, as the client states it in the LYMTD
+        # columns: the same parser and mapping as the budget, one measure across.
+        # A one-off for 2026 (Karithi, 23 Nov 2026): we hold no 2025 actuals, so
+        # the client's comparative is the only source. From 2027 prior year should
+        # come from our own published 2026 actuals instead.
+        prior = build(data, 'lymtd')
+        fails += [f'prior year: {f}' for f in checks(data, prior, seen, 'lymtd')]
+        prior_sub = build_subsidiary(data, 'lymtd')
+        fails += [f'prior year: {f}' for f in check_subsidiary(prior_sub, prior)]
+
     print(f'\n{len(rows)} rows, {len({r[0] for r in rows})} report lines x '
           f'{len({r[1] for r in rows})} periods\n')
     print(f"{'report_line_code':22}" + ''.join(f'{p[-2:]:>18}' for _, p in MONTHS))
     by_code = collections.defaultdict(dict)
     for code, period, amount in rows:
         by_code[code][period] = amount
-    for code in [c for c in INCOME] + [c for c, _ in BY_NATURE] + ZERO_LINES + list(EXPENSE_TOTALS):
+    for code in [c for c in INCOME] + BY_NATURE_CODES + ZERO_LINES + list(EXPENSE_TOTALS):
         series = by_code.get(code, {})
         print(f'  {code:20}' + ''.join(f'{series.get(p, 0.0):>18,.0f}' for _, p in MONTHS))
 
@@ -455,7 +483,23 @@ def main():
         for r in sub:
             w.writerow(r)
     print(f'wrote {a.seed_subsidiary} ({len(sub)} rows)')
-    print('\nnow run: dbt seed --select budget budget_subsidiary --full-refresh && dbt build')
+
+    if prior is not None:
+        os.makedirs(a.prior_year, exist_ok=True)
+        p1 = os.path.join(a.prior_year, 'prior_year.csv')
+        with open(p1, 'w', newline='', encoding='utf-8') as f:
+            w = csv.writer(f)
+            w.writerow(['report_line_code', 'period', 'amount_prior_year_kes'])
+            for code, period, amount in prior:
+                w.writerow([code, period, round(amount, 2)])
+        p2 = os.path.join(a.prior_year, 'prior_year_subsidiary.csv')
+        with open(p2, 'w', newline='', encoding='utf-8') as f:
+            w = csv.writer(f)
+            w.writerow(['company_name', 'statement_line_code', 'period', 'amount_prior_year_kes'])
+            for r in prior_sub:
+                w.writerow(r)
+        print(f'wrote {p1} ({len(prior)} rows) and {p2} ({len(prior_sub)} rows)')
+    print('\nnow import budget and budget_subsidiary in the tb_intake app (Reference data), then build')
 
 
 if __name__ == '__main__':

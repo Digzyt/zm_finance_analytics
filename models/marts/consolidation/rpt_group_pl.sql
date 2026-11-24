@@ -16,7 +16,8 @@
 --   amount_actual_net_kes    - Actual gross less bad-debt provision (matches workbook Net)
 --   amount_budget_kes        - from the budget seed (Jan-Jun 2026 all loaded)
 --   variance_kes / _pct      - Actual(Net) vs Budget
---   amount_prior_year_kes    - NULL; see the note at the bottom of this model
+--   amount_prior_year_kes    - last year's YTD actual, from the client's LYMTD columns
+--                              (stg_prior_year); a one-off legacy load for 2026
 --
 -- Reconciliation status (as at 2026-04, see handover): Kenyan expense-by-nature
 -- and ZAMRE tie to the workbook; ZARIB/ZAAC revenue (gross-vs-net definition),
@@ -34,6 +35,10 @@ actual as (
 
 bud as (
     select * from {{ ref('stg_budget') }}
+),
+
+py as (
+    select * from {{ ref('stg_prior_year') }}
 ),
 
 prov as (
@@ -64,21 +69,18 @@ select
          '(coalesce(a.amount_actual_kes,0) - coalesce(pr.provision_kes,0)) - coalesce(b.amount_budget_kes,0)',
          'b.amount_budget_kes') }}                         as variance_pct,
 
-    -- Prior year is deliberately NULL, and the column is kept so the mart's shape
-    -- does not move under Power BI when it is populated.
+    -- Prior year: last year's YTD actual for the same period, as the client states
+    -- it in the LYMTD columns of the Budget and LYTD Comparison workbook, on the
+    -- same basis as the budget (income positive, expenses negative).
     --
-    -- The client's Budget and LYTD Comparison workbook does carry an LYMTD ('last
-    -- year, same month') actual column, and it would populate this cheaply. It is
-    -- not used, on purpose. Once a full year of our own actuals exists, prior year
-    -- should be DERIVED from fct_trial_balance at period minus twelve months, so
-    -- this column equals the actual we published a year earlier. Taking the
-    -- client's comparative instead would give a prior year that disagrees with our
-    -- own published figures — the recon has already found defects in their
-    -- statements (C&P's group-TB code shifts, ZATL's rate references) — and would
-    -- have to be unwound. It also needs the fiscal-year gap closed first: the
-    -- period cross-join has no lower bound, so the SCI does not reset at a year
-    -- boundary. See README.md and Project_Handover.md pt.16.
-    cast(null as {{ dbt.type_numeric() }})                 as amount_prior_year_kes
+    -- A one-off legacy load for 2026 (Karithi, 23 Nov 2026): the warehouse holds
+    -- no 2025 actuals, so the client's comparative is the only source. It is
+    -- their figure, not ours, and the recon has found defects in their statements
+    -- before, so read it as the client's prior year. From 2027 prior year should be
+    -- DERIVED from fct_trial_balance at period minus twelve months, so it equals
+    -- the actual we published a year earlier, and stg_prior_year retired.
+    -- NULL where the workbook gives no prior year for the line.
+    py.amount_prior_year_kes                               as amount_prior_year_kes
 
 from periods p
 cross join rl
@@ -91,4 +93,7 @@ left join bud b
 left join prov pr
        on pr.report_line_code = rl.report_line_code
       and pr.period           = p.period
+left join py
+       on py.report_line_code = rl.report_line_code
+      and py.period           = p.period
 order by p.period, rl.line_order

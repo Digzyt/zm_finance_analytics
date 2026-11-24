@@ -514,3 +514,39 @@ models:
               - company_name
               - statement_line
               - days_past_due
+
+  - name: stg_prior_year
+    description: >
+      Last year's YTD actual by Group P&L report line and month (LYTD), from the
+      LYMTD columns of the client's Budget and LYTD Comparison workbook
+      (Scripts/extract_budget.py --prior-year). Same basis as stg_budget: income
+      positive, expenses negative. A one-off legacy load for 2026, held as a
+      repository seed because it is a frozen snapshot; from 2027 prior year comes
+      from our own published actuals instead.
+    columns:
+      - name: report_line_code
+        tests: [not_null]
+      - name: period
+        tests: [not_null]
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [report_line_code, period]
+
+  - name: stg_prior_year_subsidiary
+    description: >
+      The same prior year at entity x statement line x month, on the
+      presentation basis of rpt_subsidiary_sci (income and expenses positive),
+      matching stg_budget_subsidiary. Self-tested by the extractor to roll up to
+      stg_prior_year exactly.
+    columns:
+      - name: company_name
+        tests: [not_null]
+      - name: statement_line_code
+        tests: [not_null]
+      - name: period
+        tests: [not_null]
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [company_name, statement_line_code, period]

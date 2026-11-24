@@ -42,12 +42,17 @@
 -- appear in the budget pack. Both come through as NULL rather than zero, so a
 -- visual can tell "no budget set" apart from "budgeted at nil".
 --
--- No prior year. The budget workbook carries an LYMTD column, but importing it
--- would be a stopgap that has to be unwound: once a full year of our own actuals
--- exists, prior year should be DERIVED from fct_trial_balance at period minus
--- twelve months, so the comparative equals the actual we published a year
--- earlier instead of coming from the client's figures. That also needs the
--- fiscal-year gap closed first — see README.md and Project_Handover.md pt.16.
+-- Prior year
+-- ----------
+-- amount_prior_year_kes is last year's YTD actual for the same entity, line and
+-- period, as the client states it in the LYMTD columns of the Budget and LYTD
+-- Comparison workbook (stg_prior_year_subsidiary), on the same presentation
+-- basis as the actual and the budget: income and expenses both positive.
+-- A one-off legacy load for 2026 (Karithi, 23 Nov 2026), because the warehouse
+-- holds no 2025 actuals. It is the client's figure, not ours. From 2027 prior
+-- year should be DERIVED from fct_trial_balance at period minus twelve months,
+-- so it equals the actual we published a year earlier. NULL where the workbook
+-- gives none (taxation, Uganda), as for the budget.
 -- =============================================================================
 
 with actual as (
@@ -62,6 +67,11 @@ plan as (
         period,
         cast(amount_budget_kes as {{ dbt.type_numeric() }})  as amount_budget_kes
     from {{ ref('stg_budget_subsidiary') }}
+),
+
+prior as (
+    select company_name, statement_line_code, period, amount_prior_year_kes
+    from {{ ref('stg_prior_year_subsidiary') }}
 )
 
 select
@@ -82,7 +92,9 @@ select
     b.amount_budget_kes,
     t.amount_kes - b.amount_budget_kes                          as variance_kes,
     {{ zamara_finance.safe_divide('t.amount_kes - b.amount_budget_kes',
-                                  'b.amount_budget_kes') }}     as variance_pct
+                                  'b.amount_budget_kes') }}     as variance_pct,
+
+    py.amount_prior_year_kes
 
 from actual t
 join {{ ref('dim_statement_line') }} sl
@@ -91,4 +103,8 @@ left join plan b
        on b.company_name        = t.company_name
       and b.statement_line_code = t.statement_line_code
       and b.period              = t.period
+left join prior py
+       on py.company_name        = t.company_name
+      and py.statement_line_code = t.statement_line_code
+      and py.period              = t.period
 order by t.company_name, sl.line_order
