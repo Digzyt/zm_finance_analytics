@@ -82,7 +82,12 @@
 
 
 {% macro postgres__log_run_results_write(counts, overall, nodes, uploads) %}
-  {% do adapter.create_schema(api.Relation.create(database=target.database, schema='data_quality')) %}
+  {# Only when missing: Postgres checks CREATE on the database even for
+     "create schema if not exists", and the build role does not hold it, so an
+     unconditional create fails every run on the live database. #}
+  {% if not adapter.check_schema_exists(target.database, 'data_quality') %}
+    {% do adapter.create_schema(api.Relation.create(database=target.database, schema='data_quality')) %}
+  {% endif %}
 
   {% set create_sql %}
     create table if not exists data_quality.dq_run_log (
