@@ -24,36 +24,39 @@ selectors:
       value: intake.account_map
       children: true
 
+  # FX, tax, budget and eliminations are app-owned since PR #6: the models read
+  # intake.<table> through reference_source(), not the CSV seeds, so these start
+  # from the app's source tables. (The CSVs are only the rollback route.)
   - name: after_fx_rates
-    description: seeds/reference/fx_rate.csv changed.
+    description: FX rates changed in the app (intake.fx_rate).
     definition:
-      method: fqn
-      value: fx_rate
+      method: source
+      value: intake.fx_rate
       children: true
 
   - name: after_tax_rates
-    description: seeds/reference/tax_rate.csv changed.
+    description: Tax rates changed in the app (intake.tax_rate).
     definition:
-      method: fqn
-      value: tax_rate
+      method: source
+      value: intake.tax_rate
       children: true
 
   - name: after_budget
-    description: The group or subsidiary budget file changed.
+    description: The group or subsidiary budget changed in the app.
     definition:
       union:
-        - method: fqn
-          value: budget
+        - method: source
+          value: intake.budget
           children: true
-        - method: fqn
-          value: budget_subsidiary
+        - method: source
+          value: intake.budget_subsidiary
           children: true
 
   - name: after_eliminations
-    description: seeds/reference/elimination_journal.csv changed.
+    description: Elimination journals changed in the app (intake.elimination_journal).
     definition:
-      method: fqn
-      value: elimination_journal
+      method: source
+      value: intake.elimination_journal
       children: true
 
   - name: after_debtors

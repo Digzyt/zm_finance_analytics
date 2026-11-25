@@ -108,7 +108,7 @@ DEBTOR ANALYSIS  (a separate manual-input branch, not part of the TB chain:
 - `stg_report_periods` lists the distinct month-ends. Staging cross-joins it: a movement dated `2026-02-28` appears under periods `2026-02` … `2026-08` (every period on/after its month).
 - Downstream `group by (company, period, statement_line)` therefore yields the **cumulative balance as at each period** = the trial balance "as at" that month. This is standard YTD reporting.
 - `reporting_period` in `dbt_project.yml` is **no longer used to filter** — period selection is a `WHERE period = …` in your query / BI slicer. (The var is retained only as harmless metadata.)
-- Adding July: re-run `Scripts/reseed_from_packs.py --write` then `Scripts/extract_accruals.py --write` with the July pack in the folder, add July's rates to `fx_rate.csv`, and add any `tax_rate` rows for entity-periods where the client computes tax. The spine and every mart pick the new period up automatically — no model changes.
+- Adding a month (since PR #6): upload the pack in the tb_intake app, then enter the month's reference data in the app's **Reference data** screens (Import takes a CSV with the seed's columns): FX rates, any `tax_rate` rows for entity-periods where the client computes tax, and the accrual overlay (`Scripts/extract_accruals.py` computes it). The app keeps the pack's own Rates tab for comparison only, so FX must be entered. The CSV seeds are the rollback route (`--vars 'reference_source: seed'`) and are no longer edited. The spine and every mart pick the new period up automatically — no model changes.
 
 ---
 
@@ -252,10 +252,10 @@ To rebuild only the management P&L after editing its inputs: `dbt build --select
 |---|---|
 | New or replaced TB upload (tb_intake app) | `dbt build --selector after_tb_upload` |
 | Account mapped, remapped or end-dated | `dbt build --selector after_mapping_change` |
-| `fx_rate.csv` | `dbt build --selector after_fx_rates` |
-| `tax_rate.csv` | `dbt build --selector after_tax_rates` |
-| `budget.csv` / `budget_subsidiary.csv` | `dbt build --selector after_budget` |
-| `elimination_journal.csv` | `dbt build --selector after_eliminations` |
+| FX rates changed in the app (Reference data) | `dbt build --selector after_fx_rates` |
+| Tax rates changed in the app | `dbt build --selector after_tax_rates` |
+| Group or subsidiary budget changed in the app | `dbt build --selector after_budget` |
+| Elimination journals changed in the app | `dbt build --selector after_eliminations` |
 | `debtor_analysis.csv` | `dbt build --selector after_debtors` |
 | `earnings_listing.csv` | `dbt build --selector after_earnings` |
 | DQ catalog or block guide text only | `dbt build --selector dq_only` |
@@ -503,6 +503,8 @@ Carries **1,020 effective-dated rows over 1,006 accounts** keyed on `(company_na
 Schema is the seed's five columns plus what managing it in an application requires: `mapping_id`, `notes`, `created_by/at`, `updated_by/at`, `deleted_by/at`, `delete_reason`. **A trigger refuses two live rows covering the same date for one account** — that would fan `int_account_mapping` out and double-count — and a soft delete must carry a reason. `assert_account_map_no_overlaps` still fails the build if spans intersect, and **`assert_account_map_not_empty`** fails if the map is empty, which would silently unmap every account at once.
 
 **Do not re-map the three C&P accounts or the ZATL rates** to close the recon — see *Where the remaining variance comes from*. Both are client-side and are with Finance.
+
+> **Since PR #6 the reference data below is owned by the tb_intake app** (`intake.<table>`, edited and imported in its Reference data screens) and read through `reference_source()`. The CSV seeds described here are the historical snapshot and the rollback route; do not edit them to change the numbers.
 
 **1b. `seeds/reference/tb_accrual.csv` — the client's accrual overlay.**
 

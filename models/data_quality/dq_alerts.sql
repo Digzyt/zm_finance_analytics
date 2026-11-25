@@ -10,11 +10,16 @@
 -- and who should hear about it. One row per changed check unit per recipient.
 -- Scripts/send_dq_alerts.py reads it and sends one summary per recipient.
 --
--- alert_status, comparing the latest build with the one before it:
---   new       fails now, passed (or did not exist) last build
+-- alert_status, comparing the latest build with the BASELINE: the last build
+-- whose alerts were actually sent (data_quality.dq_alert_sent, written by
+-- send_dq_alerts.py --send). Comparing with merely the previous build would let
+-- a manual or selector build in between turn a new failure into "ongoing", so it
+-- would never be sent (review on PR #5). Until the first real send, the baseline
+-- is the previous build.
+--   new       fails now, did not fail at the baseline
 --   worsened  failed both times, and the gap grew by more than its tolerance
 --   ongoing   failed both times, no worse
---   resolved  failed last build, passes now
+--   resolved  failed at the baseline, passes now
 --   baseline  there is no earlier build to compare with (the first build after
 --             this model is deployed); nothing is sent for it
 --
@@ -41,8 +46,28 @@ with runs as (
     from {{ ref('dq_alert_runs') }}
 ),
 
+{% set alert_sent = adapter.get_relation(database=target.database,
+                                         schema='data_quality', identifier='dq_alert_sent') %}
 latest_run   as (select run_id, built_at from runs where run_rank = 1),
-previous_run as (select run_id, built_at from runs where run_rank = 2),
+
+-- the baseline: the latest earlier build whose alerts were sent, or the
+-- previous build if nothing has been sent yet
+{% if alert_sent is not none %}
+sent_runs as (select distinct run_id from {{ alert_sent }} where mode = 'sent'),
+{% endif %}
+baseline_candidates as (
+    select
+        r.run_id,
+        r.built_at,
+        row_number() over (order by r.built_at desc, r.run_id) as rk
+    from runs r
+    where r.run_rank > 1
+    {% if alert_sent is not none %}
+      and (r.run_id in (select run_id from sent_runs)
+           or not exists (select 1 from sent_runs s join runs x on x.run_id = s.run_id where x.run_rank > 1))
+    {% endif %}
+),
+previous_run as (select run_id, built_at from baseline_candidates where rk = 1),
 
 latest   as (select * from {{ ref('dq_failure_history') }} where run_id in (select run_id from latest_run)),
 previous as (select * from {{ ref('dq_failure_history') }} where run_id in (select run_id from previous_run)),

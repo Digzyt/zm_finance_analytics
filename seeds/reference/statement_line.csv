@@ -21,7 +21,7 @@ motor_vehicle_expenses,SCI,1,190,EXPENSES,Operating expenses,,Motor Vehicle Expe
 general_expenses,SCI,1,200,EXPENSES,Operating expenses,,General Expenses,Income Statement-Expenses
 management_expense,SCI,1,210,EXPENSES,Operating expenses,,Management Expense,Income Statement-Expenses
 finance_costs,SCI,1,220,EXPENSES,Finance costs,,Finance cost,Income Statement-Expenses
-taxation,SCI,1,230,TAXATION,Taxation,,Taxation,Income Statement-Expenses
+taxation,SCI,1,230,EXPENSES,Taxation,,Taxation,Income Statement-Expenses
 ppe,SFP,1,240,ASSETS,Non-Current Assets,,"Property, Plant and Equipment","Property, plant and equipment"
 computer_software,SFP,1,250,ASSETS,Non-Current Assets,Intangible assets,Intangible - computer software,Intangible assets - computer software
 goodwill,SFP,1,260,ASSETS,Non-Current Assets,Intangible assets,Intangible - goodwill,Intangible assets - goodwill

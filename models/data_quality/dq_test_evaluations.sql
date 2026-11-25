@@ -743,13 +743,22 @@ c32 as (
 
 -- ---- C-33  Account-map changes since the last build are reviewed -------------
 -- Every row of intake.account_map added, edited, end-dated or deleted since the
--- previous dbt build started (data_quality.dq_run_log, written by the
--- on-run-end hook) is listed, with who did it and why. Unchanged rows pass.
--- With no run log yet (a fresh warehouse) the window is the last 7 days.
+-- last build whose DQ alerts were SENT is listed, with who did it and why.
+-- Unchanged rows pass. Measuring from the last sent build, not merely the last
+-- build, means a manual build in between cannot hide a change from the alerts
+-- (review on PR #5). Before any alert has been sent the window starts at the
+-- previous build (data_quality.dq_run_log), and with no run log at all (a
+-- fresh warehouse) it is the last 7 days.
 {% set run_log = adapter.get_relation(database=target.database,
                                       schema='data_quality', identifier='dq_run_log') %}
+{% set alert_sent = adapter.get_relation(database=target.database,
+                                         schema='data_quality', identifier='dq_alert_sent') %}
 c33_since as (
     select coalesce(
+        {% if run_log is not none and alert_sent is not none %}
+        (select max(l.started_at) from {{ run_log }} l
+          where l.run_id in (select run_id from {{ alert_sent }} where mode = 'sent')),
+        {% endif %}
         {% if run_log is not none %}
         (select max(started_at) from {{ run_log }} where command = 'build'),
         {% endif %}

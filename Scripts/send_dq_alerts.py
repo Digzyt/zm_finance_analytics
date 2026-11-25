@@ -77,7 +77,48 @@ REPORT_URL = ("https://app.powerbi.com/groups/77239198-ebd2-43dc-bf6d-940f3f0872
 DRY_RUN_SENDER = "Finance data checks <finance.data.checks@example.com>"
 SEVERITY_ORDER = {"High": 0, "Medium": 1, "Low": 2}
 LOG_FIELDS = ["logged_at", "run_id", "built_at", "recipient_email", "recipient_name", "cc",
-              "new", "worsened", "still_open_high", "resolved", "mode", "file", "error"]
+              "new", "worsened", "recurring", "still_open_high", "resolved", "mode", "file", "error"]
+
+
+# ---- the warehouse record of what was sent -----------------------------------
+# data_quality.dq_alert_sent (created by the dbt run-log hook) holds one row per
+# recipient per build whose alerts were really sent. dq_alerts and C-33 measure
+# "new" against the last of those builds, so a manual build in between cannot
+# swallow an alert, and the record lives in the warehouse, not in a CSV on one
+# machine. alert_log.csv is still written as a local copy.
+
+def sent_store():
+    """A writable connection for recording sends, or None when there is no database
+    (a --input-csv rehearsal) or the table does not exist yet."""
+    pw = os.environ.get("PG_PASSWORD")
+    if not pw:
+        return None
+    import psycopg2
+    conn = psycopg2.connect(host=HOST, port=PORT, user=USER, password=pw, dbname=DB,
+                            connect_timeout=15)
+    with conn.cursor() as cur:
+        cur.execute("select to_regclass('data_quality.dq_alert_sent')")
+        if cur.fetchone()[0] is None:
+            conn.close()
+            return None
+    return conn
+
+
+def sent_already(conn, run_id):
+    """Recipients already sent this build, per the warehouse."""
+    with conn.cursor() as cur:
+        cur.execute("select recipient_email from data_quality.dq_alert_sent "
+                    "where run_id = %s and mode = 'sent'", (str(run_id),))
+        return {r[0] for r in cur.fetchall()}
+
+
+def record_sent(conn, run_id, email, counts):
+    with conn.cursor() as cur:
+        cur.execute("insert into data_quality.dq_alert_sent "
+                    "(run_id, recipient_email, sent_at, mode, new_issues, recurring_issues, fixed_issues) "
+                    "values (%s, %s, now(), 'sent', %s, %s, %s)",
+                    (str(run_id), email, counts["new"], counts["recurring"], counts["resolved"]))
+    conn.commit()
 
 
 def is_placeholder(addr):
@@ -627,6 +668,7 @@ def render(name, rows, run, report_url):
     high_open = sum(1 for g in new + recurring if g["head"].get("severity") == "High")
     counts = dict(new=len(new),
                   worsened=sum(1 for g in recurring if g["head"]["alert_status"] == "worsened"),
+                  recurring=len(recurring),
                   still_open_high=high_open,
                   resolved=len(fixed))
     open_total = len(new) + len(recurring)
@@ -807,6 +849,9 @@ def main() -> int:
     log_path = os.path.join(args.out, "alert_log.csv")
     # never send a real recipient the same build twice; tests and dry runs can repeat
     already = read_log(log_path, {mode}) if mode == "sent" else set()
+    store = sent_store() if mode == "sent" and not args.input_csv else None
+    if store is not None:                                  # the warehouse is the record that counts
+        already |= {(str(run["run_id"]), e) for e in sent_already(store, run["run_id"])}
     stamp = dt.datetime.now().isoformat(timespec="seconds")
     server = smtp_connect(smtp) if smtp else None
     sender = smtp["sender"] if smtp else DRY_RUN_SENDER
@@ -860,6 +905,8 @@ def main() -> int:
             logf.flush()                                   # a crash part-way keeps what was sent
             if not error:
                 done += 1
+                if store is not None:
+                    record_sent(store, run["run_id"], email, counts)
             print(f"  {email}{' cc ' + ', '.join(cc) if cc and mode != 'test' else ''}: "
                   f"{counts['new']} new, {counts['worsened']} grown, {counts['still_open_high']} high risk open, "
                   f"{counts['resolved']} fixed -> {fname}{'  FAILED ' + error if error else ''}")
@@ -867,6 +914,8 @@ def main() -> int:
         logf.close()
         if server:
             server.quit()
+        if store is not None:
+            store.close()
 
     what = {"dry-run": "written (dry run, nothing sent)", "test": f"sent to {args.test_to} only",
             "sent": "sent"}[mode]

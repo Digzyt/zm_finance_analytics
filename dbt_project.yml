@@ -17,10 +17,17 @@ clean-targets:
   - "dbt_packages"
   - "logs"
 
+# Keep every object owned by the shared build role (dbt_build), whoever builds:
+# a build under a personal login hands back what it owns, at the start and
+# again at the end. See macros/ensure_build_role_owns_objects.sql.
+on-run-start:
+  - "{{ ensure_build_role_owns_objects() }}"
+
 # Record every build / run / test / seed, and every node in it, against its
 # run_id in data_quality.dq_run_log and dq_run_node_log. See macros/log_run_results.
 on-run-end:
   - "{{ log_run_results(results) }}"
+  - "{{ ensure_build_role_owns_objects() }}"
 
 # Variables — adjust at the project level (override per target if needed)
 vars:
