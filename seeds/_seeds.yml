@@ -254,3 +254,33 @@ seeds:
               arguments:
                 to: ref('dq_test_catalog')
                 field: test_id
+
+  - name: report_line_rule
+    description: >
+      Entity x statement line -> Group P&L report line: income by entity (the
+      five Zarinet entities together), ZAMRE / MENA / Zarinet expenses as one
+      line each, the Kenyan entities' expenses by nature. Read by int_report_pl,
+      so every income-statement account reaches the Group P&L through its
+      statement line; replaces the hand-kept per-account report_line_map, which
+      had fallen behind (Dec 2026). Taxation has no rows: the management P&L
+      stops before tax. Control C-25 fails for an account with no rule.
+    columns:
+      - name: company_name
+        tests: [not_null]
+      - name: statement_line_code
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_statement_line')
+                field: statement_line_code
+      - name: report_line_code
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('stg_report_line')
+                field: report_line_code
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          combination_of_columns: [company_name, statement_line_code]

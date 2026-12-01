@@ -293,26 +293,40 @@ c22 as (
 ),
 
 -- ---- C-25  report_line_map derived from account_map (no orphans) -------------
-am_keys as (select distinct company_name, local_account_no from {{ ref('stg_account_map') }}),
+-- C-25: every income-statement account in the latest period (taxation aside:
+-- the management P&L stops before tax) reaches a Group P&L line through
+-- report_line_rule (entity x statement line). One unit per account. Until
+-- December 2026 this tested the hand-kept report_line_map for orphan rows.
+c25_accounts as (
+    select company_name, local_account_no, max(description) as description,
+           statement_line_code, sum(amount_kes) as amount_kes
+    from {{ ref('int_tb_with_accruals') }}
+    where statement_type = 'SCI'
+      and coalesce(statement_line_code, '') <> 'taxation'
+      and period = (select p from latest_period)
+    group by company_name, local_account_no, statement_line_code
+),
 c25 as (
     select
         cast('C-25' as {{ dbt.type_string() }})                                    as test_id,
         (select p from latest_period)                                              as period,
-        cast('report-line-row' as {{ dbt.type_string() }})                         as unit_type,
-        cast(r.company_name || '|' || r.local_account_no || '|' || r.report_line_code
-             as {{ dbt.type_string() }})                                           as unit_key,
-        cast(r.company_name as {{ dbt.type_string() }})                            as entity,
-        cast(r.report_line_code || ' <- ' || r.local_account_no
+        cast('account' as {{ dbt.type_string() }})                                 as unit_type,
+        cast(a.company_name || '|' || a.local_account_no as {{ dbt.type_string() }}) as unit_key,
+        cast(a.company_name as {{ dbt.type_string() }})                            as entity,
+        cast(coalesce(r.report_line_code, '(none)') || ' <- ' || a.local_account_no
              as {{ dbt.type_string() }})                                           as description,
-        cast(0 as numeric(20,4))                                                   as metric_value,
+        cast(round(cast(a.amount_kes as numeric(20,4)), 4) as numeric(20,4))       as metric_value,
         cast(0 as numeric(20,4))                                                   as threshold,
-        (k.local_account_no is not null)                                           as passed,
-        case when k.local_account_no is null
-             then 'report_line_map row has no live account_map row (orphan)'
+        (r.report_line_code is not null)                                           as passed,
+        case when r.report_line_code is null
+             then 'Income-statement account ' || a.local_account_no || ' '''
+                  || coalesce(a.description, '') || ''' (' || coalesce(a.statement_line_code, 'not mapped')
+                  || ') has no Group P&L line, so its ' || round(cast(a.amount_kes as numeric(20,2)), 0)
+                  || ' KES is left out of the Group P&L'
              else null end                                                         as fail_reason
-    from {{ ref('stg_report_line_map') }} r
-    left join am_keys k
-           on k.company_name = r.company_name and k.local_account_no = r.local_account_no
+    from c25_accounts a
+    left join {{ ref('report_line_rule') }} r
+           on r.company_name = a.company_name and r.statement_line_code = a.statement_line_code
 ),
 
 -- ---- C-27  TB mart reproduces the client's TB after accruals, per account ----

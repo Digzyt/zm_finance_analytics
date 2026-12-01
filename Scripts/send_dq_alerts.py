@@ -438,10 +438,11 @@ def explain_group(g):
                 f"Each was mapped automatically when it first appeared. Largest: {top}.",
                 "Confirm each mapping (all listed in the attachment) in the Account map screen.")
     if t == "C-25":
-        eg = ", ".join(" to ".join(r_["unit_key"].split("|")[1:3]) for r_ in rows[:3])
+        eg = ", ".join(r_["unit_key"].split("|")[1] for r_ in rows[:3])
         n = len(rows)
-        return (f"{n} report-line row{'s' if n != 1 else ''} point to accounts no longer in the account map",
-                f"The account mapping was removed or end-dated, but its report-line row was not; e.g. {eg}.",
+        return (f"{n} income-statement account{'s' if n != 1 else ''} reach no Group P&L line",
+                f"Their entity and statement line have no row in report_line_rule, so they are left "
+                f"out of the Group P&L; e.g. {eg}.",
                 r.get("if_it_fails") or "")
     return explain(r)
 
