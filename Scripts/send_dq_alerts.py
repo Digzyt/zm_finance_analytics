@@ -221,8 +221,10 @@ def short(x, signed=True):
 
 
 def humanize(text):
-    """Shorten every long number in a check's own wording: 183111367 -> 183m."""
-    return re.sub(r"-?\d{4,}(?:\.\d+)?", lambda m: short(m.group()), text or "")
+    """Shorten every long amount in a check's own wording: 183111367 -> 183m.
+    Only standalone numbers: a date (2026-09), an account code (B70280, I10121)
+    or a code with a slash (6821/000) is left exactly as written."""
+    return re.sub(r"(?<![\w/.-])-?\d{4,}(?:\.\d+)?(?![\w/-])", lambda m: short(m.group()), text or "")
 
 
 def as_time(x):
@@ -362,7 +364,35 @@ def explain(r):
                 f"Largest gaps by revenue line: {lines}." if lines else "",
                 "Check these lines against the month's TB postings; raise any gap that is not timing with Finance.")
 
+    m = re.match(r"Upload check ([HS]\d): (.*)", r.get("fail_reason") or "", re.S)
+    if m:
+        check, message = m.groups()
+        # The app's message is already plain words, and its numbers are dates
+        # and account codes ("2026-09", "B70280"): left exactly as written.
+        return (" ".join(message.split()),
+                f"Found by the intake app's upload check {check} when the pack was uploaded.",
+                APP_CHECK_ACTION.get(check, todo))
+
     return humanize(r.get("fail_reason")), "", todo
+
+
+# What to do when one of the tb_intake app's upload checks fails (their results
+# reach the alerts through stg_app_check_results). Hard checks refuse the pack,
+# so only the soft ones normally appear here.
+APP_CHECK_ACTION = {
+    "S2": "Confirm with Finance whether each account was closed, renamed or merged; "
+          "a renamed account needs its new code mapped to the same statement line.",
+    "S4": "Ask Finance to date the closing rates at the month end, or enter the "
+          "month-end rates on the app's FX rates screen.",
+    "S5": "Check the flagged rows are accounts, not subtotals; if they are subtotals, "
+          "ask Finance to remove them and re-upload.",
+    "S7": "Confirm the change of coding scheme with Finance and record it in the "
+          "app's codebook before mapping the new codes.",
+    "S8": "Check the pack's KES column was translated at this month's rates; if it "
+          "was left on last month's, ask Finance to correct it.",
+    "S9": "Ask Finance what the unheaded column holds; if it is a balance we should "
+          "read, they should give it a heading and re-upload.",
+}
 
 
 # ---- grouping ------------------------------------------------------------------

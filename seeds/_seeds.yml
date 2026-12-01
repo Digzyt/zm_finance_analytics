@@ -236,3 +236,21 @@ seeds:
         tests: [not_null]
       - name: period
         tests: [not_null]
+
+  - name: dq_app_check_map
+    description: >
+      Which warehouse control each tb_intake upload check evidences, by what the
+      check tests (not by the app's own control label). Read by
+      stg_app_check_results. A check not listed here is not shown under any
+      control: H3, S1 and S3 because C-18, C-05 and C-20 already test the same
+      thing in the warehouse, S6 because no control covers it yet.
+    columns:
+      - name: check_id
+        tests: [unique, not_null]
+      - name: test_id
+        tests:
+          - not_null
+          - relationships:
+              arguments:
+                to: ref('dq_test_catalog')
+                field: test_id

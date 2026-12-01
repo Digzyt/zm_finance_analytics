@@ -90,3 +90,7 @@ selectors:
           value: dq_external_results
         - method: fqn
           value: dq_alert_routing
+        - method: fqn
+          value: dq_app_check_map
+        - method: fqn
+          value: stg_app_check_results

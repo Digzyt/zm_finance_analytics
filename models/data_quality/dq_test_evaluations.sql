@@ -831,6 +831,27 @@ c34 as (
                   || ', YTD difference ' || round(cast(j.ytd_gap_local as numeric(20,2)), 0)
              else null end                                                         as fail_reason
     from c34_entity j
+),
+
+-- ---- C-01 C-02 C-03 C-04 C-06 C-09 C-19  the tb_intake app's upload checks ----
+-- One row per app check per entity for each active pack, under the control it
+-- evidences (stg_app_check_results / dq_app_check_map). These controls used to
+-- be hand-typed in dq_external_results; dq_test_results now prefers these rows.
+app_checks as (
+    select
+        cast(a.test_id as {{ dbt.type_string() }})                                 as test_id,
+        a.period,
+        cast('app check' as {{ dbt.type_string() }})                               as unit_type,
+        cast(a.check_id || ' ' || a.entity || ' ' || a.period as {{ dbt.type_string() }}) as unit_key,
+        cast(a.entity as {{ dbt.type_string() }})                                  as entity,
+        cast(a.check_id || ': ' || a.check_title as {{ dbt.type_string() }})       as description,
+        cast(coalesce(a.affected_count, 0) as numeric(20,4))                       as metric_value,
+        cast(0 as numeric(20,4))                                                   as threshold,
+        a.status = 'pass'                                                          as passed,
+        case when a.status = 'fail'
+             then cast('Upload check ' || a.check_id || ': ' || a.message as {{ dbt.type_string() }})
+             else null end                                                         as fail_reason
+    from {{ ref('stg_app_check_results') }} a
 )
 
 select * from c05
@@ -851,3 +872,4 @@ union all select * from c31
 union all select * from c32
 union all select * from c33
 union all select * from c34
+union all select * from app_checks

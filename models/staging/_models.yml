@@ -84,6 +84,27 @@ models:
       the figure. Both are non-null wherever an accrual exists, which is what
       rpt_subsidiary_tb.has_client_accrual keys off.
 
+  - name: stg_app_check_results
+    description: >
+      The tb_intake app's upload checks (H1-H9 hard, S1-S9 soft) for every
+      active pack, one row per period x check x entity, mapped through
+      dq_app_check_map to the warehouse control each one evidences. Feeds
+      dq_test_evaluations, so the app's exceptions reach dq_test_failures, the
+      Data Quality page and the alert emails like every other check. 'na'
+      results are dropped.
+    columns:
+      - name: test_id
+        tests: [not_null]
+      - name: check_id
+        tests: [not_null]
+      - name: status
+        tests:
+          - accepted_values:
+              values: ['pass', 'fail']
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          combination_of_columns: [period, check_id, entity]
+
   - name: stg_client_statement_totals
     description: >
       The client's own SCI and SFP control totals (Total Income, Total Expenses,

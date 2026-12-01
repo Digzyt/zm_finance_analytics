@@ -14,7 +14,10 @@
 --   1. Automated in-warehouse controls — aggregated from dq_test_evaluations,
 --      recomputed on every dbt build (run_basis = 'SQL (dbt)').
 --   2. Controls verified outside the warehouse (reseed / recon scripts, or a
---      manual attestation) — carried in the dq_external_results seed.
+--      manual attestation) — carried in the dq_external_results seed. A seed
+--      row is dropped once the control has evaluations of its own: since
+--      December 2026 C-01, C-02, C-03, C-04, C-06, C-09 and C-19 come from the
+--      tb_intake app's upload checks (stg_app_check_results).
 --
 -- Every row is joined to dq_test_catalog for the control's title, block,
 -- severity, tolerance, owners and evidence. The page drills from a row here
@@ -70,6 +73,9 @@ ext_rows as (
         cast(as_of    as {{ dbt.type_string() }})         as as_of,
         cast(note     as {{ dbt.type_string() }})         as note
     from {{ ref('dq_external_results') }}
+    -- A control the warehouse now evaluates itself (for C-01 to C-19, from the
+    -- tb_intake app's upload checks) is not also shown from the hand-typed seed.
+    where test_id not in (select test_id from sql_latest)
 ),
 
 unioned as (
