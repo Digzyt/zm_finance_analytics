@@ -115,6 +115,40 @@ ENTITIES = {
     'MENA':    dict(sheets=['MENA'], layout='mena', ccy='AED'),
 }
 
+# From October 2026 Finance sends "Trade and Other Receivables as at <Month>
+# <Year>.xlsx" instead: one sheet per entity under new names, a summary in each
+# entity's own currency ('Receivables - Foreign Currency'), and several sheets
+# carrying a second block below the first (ZAMRE premiums receivable, Malawi's
+# previous month) that `stop_at` cuts off. The pack is recognised by its summary
+# sheet. Sheets with no client listing (C&P, ZHL, MENA) are simply absent.
+#   stop_at  regex on the first cell of a row: stop reading the sheet there
+ENTITIES_RECEIVABLES = {
+    'ZAAC':    dict(sheets=['ZAAC'], layout='zaac', ccy='KES'),
+    'ZARIB':   dict(sheets=['ZARIB'], layout='generic', name_hdr='Client Name',
+                    ccy='KES', local_total=None),
+    'ZAMRE':   dict(sheets=['ZAM Re'], layout='generic', name_hdr='Cedant',
+                    ccy='KES', local_total=None, stop_at=r'^Premiums? Receivable'),
+    'MALAWI':  dict(sheets=['Malawi'], layout='generic', name_hdr='',
+                    ccy='MWK', local_total=None, stop_at=r'^ZPAL - (?!October)',
+                    first_blank_total=True),   # a stray September total follows it
+    'DRC':     dict(sheets=['DRC'], layout='generic', name_hdr='Client',
+                    ccy='USD', local_total=r'^TOTAL$'),
+    'NIGERIA': dict(sheets=['Nigeria'], layout='generic', name_hdr='Client',
+                    ccy='NGN', local_total=None),
+    'RWANDA':  dict(sheets=['Rwanda'], layout='generic', name_hdr='Account',
+                    ccy='RWF', local_total=r'^TOTAL$'),
+    'UGANDA':  dict(sheets=['Uganda'], layout='generic', name_hdr='Name',
+                    ccy='UGX', local_total=r'^TOTAL$'),
+    'ZATL':    dict(sheets=['Tanzania', 'Tanzania '], layout='generic', name_hdr='',
+                    ccy='TZS', local_total=r'^TOTAL DEBTORS- ?TZs'),
+}
+RECEIVABLES_SUMMARY = 'Receivables - Foreign Currency'
+# that summary's column heading -> entity
+RECEIVABLES_SUMMARY_ENTITY = {'ZARIB': 'ZARIB', 'ZAAC': 'ZAAC', 'ZAMRE': 'ZAMRE',
+                              'MENA': 'MENA', 'ZCAN': 'NIGERIA', 'ZATL': 'ZATL',
+                              'ZAAIB': 'RWANDA', 'DRC': 'DRC', 'ZPAL': 'MALAWI',
+                              'Uganda': 'UGANDA'}
+
 # Debtors Summary row label -> entity, for the side-by-side check
 SUMMARY_ENTITY = {'Total ZAAC': 'ZAAC', 'Total ZARIB': 'ZARIB', 'Total ZAMRE': 'ZAMRE',
                   'Malawi': 'MALAWI', 'DRC': 'DRC', 'Nigeria': 'NIGERIA',
@@ -128,7 +162,9 @@ NOT_A_CLIENT = re.compile(
     r'|total acturial|total actuarial|target$|rate$|balance total)', re.I)
 ZAAC_DEPARTMENTS = {'c&a debtors': 'C&A', 'total acturial debtors': 'Actuarial',
                     'total actuarial debtors': 'Actuarial', 'retail': 'Retail',
-                    'zfrf debtors': 'ZFRF', 'saas': 'SAAS'}
+                    'zfrf debtors': 'ZFRF', 'saas': 'SAAS',
+                    # October 2026 format: the label sits in the Name column
+                    'consultating & advisory': 'C&A', 'consulting & advisory': 'C&A'}
 # ZAAC headings that are a department of their own: the client's C&A subtotal
 # that follows them leaves them out (checked against the subtotal on every run).
 ZAAC_OWN_DEPARTMENT = {'zamara regional hr summit': 'HR Summit'}
@@ -201,9 +237,12 @@ def read_sheet(ws):
     return [list(r) for r in ws.iter_rows(values_only=True)]
 
 
-def find_header(rows, min_buckets=3):
-    for i, r in enumerate(rows[:15]):
-        if sum(1 for c in r if isinstance(bucket_range(c), tuple)) >= min_buckets:
+def find_header(rows, min_buckets=3, must=None):
+    """First row with ageing headings (and, if given, a cell reading `must`):
+    the October 2026 sheets put a summary table above the client listing."""
+    for i, r in enumerate(rows[:30]):
+        if sum(1 for c in r if isinstance(bucket_range(c), tuple)) >= min_buckets \
+                and (not must or must in [text(c) for c in r]):
             return i
     raise ValueError('no ageing header row found')
 
@@ -258,23 +297,27 @@ def amounts(r, row, buckets, unaged, total, coll, os_col):
 
 
 def parse_generic(rows, cfg):
-    hi = find_header(rows)
+    name_hdr = cfg.get('name_hdr', '')
+    hi = find_header(rows, must=name_hdr or None)
     header = rows[hi]
     buckets, unaged, total, coll, os_col = columns(header)
-    name_hdr = cfg.get('name_hdr', '')
     name_col = 0 if name_hdr == '' else [text(c) for c in header].index(name_hdr)
     out, section, sheet_total = [], None, None
     pattern = cfg.get('local_total')
+    stop = cfg.get('stop_at')
     last_blank_total = None
     for row in rows[hi + 1:]:
         row = row + [None] * (len(header) - len(row))
+        if stop and re.match(stop, text(row[0]), re.I):
+            break
         name = text(row[name_col])
         if pattern and re.match(pattern, name, re.I):
             sheet_total = num(row[total])
             continue
         if not name:
             t = num(row[total]) if total is not None else None
-            if t is not None:
+            if t is not None and not (cfg.get('first_blank_total') and
+                                      last_blank_total is not None):
                 last_blank_total = t
             continue
         if NOT_A_CLIENT.match(name) or num(name) is not None or name.startswith('⚠'):
@@ -338,7 +381,8 @@ def parse_zaac(rows, notes):
     for row in rows[hi + 1:]:
         row = row + [None] * (len(header) - len(row))
         no, name = text(row[0]), text(row[1])
-        dept = ZAAC_DEPARTMENTS.get(no.lower())
+        dept = ZAAC_DEPARTMENTS.get(no.lower()) or \
+            (ZAAC_DEPARTMENTS.get(name.lower()) if not no else None)
         if dept:
             mine = [r for r in pending if r['department_unit'] is None]
             for r in mine:
@@ -395,7 +439,19 @@ def parse_mena(rows, period):
     return (out, grand), None
 
 
+def read_receivables_summary(wb):
+    """October 2026 format: the Total row of the local-currency summary."""
+    rows = read_sheet(wb[RECEIVABLES_SUMMARY])
+    hdr = next(r for r in rows if text(r[0]) == 'Country')
+    tot = next(r for r in rows if text(r[0]) == 'Total')
+    return {RECEIVABLES_SUMMARY_ENTITY[text(h)]: num(tot[j])
+            for j, h in enumerate(hdr) if text(h) in RECEIVABLES_SUMMARY_ENTITY
+            and j < len(tot)}
+
+
 def read_summary(wb):
+    if RECEIVABLES_SUMMARY in wb.sheetnames:
+        return read_receivables_summary(wb)
     if 'Debtors Summary' not in wb.sheetnames:
         return {}
     rows = read_sheet(wb['Debtors Summary'])
@@ -423,9 +479,11 @@ def main():
 
     wb = openpyxl.load_workbook(a.pack, read_only=True, data_only=True)
     summary = read_summary(wb)
+    new_format = RECEIVABLES_SUMMARY in wb.sheetnames
+    entities = ENTITIES_RECEIVABLES if new_format else ENTITIES
     rows_out, report, failures, skipped, notes = [], [], [], [], []
 
-    for entity, cfg in ENTITIES.items():
+    for entity, cfg in entities.items():
         names = [s for s in cfg['sheets'] if s in wb.sheetnames]
         if not names:
             skipped.append((entity, 'no sheet in this pack'))
@@ -469,6 +527,12 @@ def main():
                              + '; '.join(f'{r["client_name"]} {r["total"]:,.2f} vs '
                                          f'{sum(r[c] for c, _, _ in SEED_BUCKETS):,.2f}'
                                          for r in odd))
+            elif diff is not None and abs(diff) > 1 \
+                    and abs(diff) <= 1e-4 * abs(sheet_total):
+                # whole-unit packs (DRC, Nigeria, Rwanda) round each column of
+                # the total row; a few units on a six-figure total is that
+                notes.append(f'{entity}: client rows differ from the sheet total by '
+                             f'{diff:,.2f} {cfg["ccy"]} (rounding in the pack)')
             elif diff is not None and abs(diff) > 1 and entity != 'MALAWI':
                 failures.append(entity)
             elif diff is not None and abs(diff) > 1:
@@ -479,7 +543,7 @@ def main():
 
     print(f'{a.period} from {os.path.basename(a.pack)}\n')
     print(f'{"entity":8s} {"rows":>5s} {"ccy":4s} {"client rows":>18s} '
-          f'{"sheet total":>18s} {"difference":>16s} {"summary (KES)":>16s}')
+          f'{"sheet total":>18s} {"difference":>16s} {("summary (local)" if new_format else "summary (KES)"):>16s}')
     def fmt(v, width, dp):
         return f'{v:>{width},.{dp}f}' if v is not None else '-'.rjust(width)
     for e, n, ccy, ours, st, diff, summ in report:

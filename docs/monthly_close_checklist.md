@@ -54,6 +54,10 @@ Raw files go in `C:\Zarinet`, never in the repo.
   - S9 / unheaded column: ask Finance what it holds.
   - S4 / rates not dated at month end: enter month-end rates in step 3.
 - [ ] **Approver publishes** the pack.
+- [ ] **No other upload of the month is left waiting.** A second upload that was
+  validated but never published stays in the app as "validated" (October had
+  one). Publish the right one and discard the other, so it is clear which pack
+  the numbers came from.
 
 ## 3. Reference data for the month (intake app, Reference data)
 
@@ -109,9 +113,9 @@ python Scripts/extract_earnings_listing.py --period 2026-11 --listing "C:\Zarine
   dbt seed --target finance_pg --select debtor_analysis earnings_listing prior_year prior_year_subsidiary --full-refresh
   dbt build --target finance_pg
   ```
-- [ ] Done when: **0 errors**. Warnings are compared with last month's build
-  (`data_quality.dq_run_node_log`): the same counts are known items; a new or
-  larger one is looked at before anything else.
+- [ ] Done when: **0 errors**. Then `python Scripts/build_warnings.py`: every
+  warning against the last time that test ran. "same" is a known item; **NEW or
+  UP is looked at before anything else**.
 
 ## 6. Checks that must pass before sign-off
 
@@ -147,8 +151,11 @@ And three totals, by hand, against Finance's own figures:
 ## 7. Queries to Finance
 
 - [ ] Everything from steps 2-6 that only Finance can answer goes in **one
-  message, in order of priority**, with the amounts. Workbook if there are more
-  than a handful: `python -I C:\Zarinet\tools\tb_issues_workbook.py <out.xlsx>`.
+  message, in order of priority**, with the amounts. The full list of open
+  issues, each with its cause and action, is the CSV attached to the DQ email:
+  `python Scripts/send_dq_alerts.py` (a dry run; nothing is sent) writes it to
+  `Scripts\out\dq_alerts\`. Filter it to the month and to what Finance can
+  answer.
 
 ## 8. Publish
 
@@ -158,7 +165,10 @@ And three totals, by hand, against Finance's own figures:
 - [ ] **DQ alert email** (until the scheduled job is hosted): set the SMTP
   variables in your own terminal, then
   `python Scripts/send_dq_alerts.py --send`. Goes to Mercy Koech, Karithi on cc.
-- [ ] **Commit** the seeds and any loader change; push.
+- [ ] **Commit** the seeds and any loader change; push. Done when `git status`
+  shows nothing left over: what is live in the warehouse must also be in git, or
+  the next rebuild from GitHub undoes it (October's earnings, debtors and alert
+  routing were live for a week before they were committed).
 
 ## 9. Sign-off
 

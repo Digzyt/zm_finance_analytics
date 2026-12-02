@@ -208,6 +208,14 @@ datamodel/
     └── assert_translation_plug_not_masking_unmapped.sql
 ```
 
+### Closing a month
+
+**[docs/monthly_close_checklist.md](docs/monthly_close_checklist.md)** is the
+step-by-step close on the intake-app route, from Finance's files to signed-off
+numbers: what to ask Finance for, loading, reference data, the build, the checks
+that must pass, publishing and sign-off. The section below is the older seed
+route, kept for rebuilding history from the packs.
+
 ### The monthly script order matters
 
 `extract_accruals.py` resolves the accrual rows' account codes through `reseed_audit.csv`, which `reseed_from_packs.py` writes. **Run the reseed first**, or the accrual rows keep the pack's own codes and silently fail to join to the TB.

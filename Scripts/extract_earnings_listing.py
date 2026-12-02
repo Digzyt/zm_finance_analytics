@@ -1,9 +1,18 @@
 #!/usr/bin/env python3
 """Load the group Earnings Listing into the earnings_listing seed.
 
-    python Scripts/extract_earnings_listing.py --period 2026-09 --listing "<listing>.xlsx"
-    python Scripts/extract_earnings_listing.py --period 2026-09 --listing "<listing>.xlsx" --write
+    python Scripts/extract_earnings_listing.py --period 2026-10 --listing "<listing>.xlsx"
+    python Scripts/extract_earnings_listing.py --period 2026-10 --listing "<listing>.xlsx" --write
     dbt seed --select earnings_listing --full-refresh && dbt build --selector after_earnings
+
+Reading the sheets
+------------------
+Every section is found by its own label ("ACTUARIAL FEES", "ADMIN CLIENTS",
+"Scheme Name", "Business Type", ...) and every month by its header cell, never by
+a fixed row or column number: the listing grows each month, and from October
+2026 ZAAC's ZFRF block has a blank column between July and August. A label that
+cannot be found stops the run with the label's name, rather than reading the
+wrong rows. (Until September 2026 this script used fixed row numbers.)
 
 Source
 ------
@@ -17,8 +26,9 @@ Output
 One row per listing line and month, in the entity's functional currency and
 with income positive. `period_basis` is 'month' where the sheet says which month
 a line belongs to, and 'ytd' where it only states a year-to-date figure (ZARIB
-other income and annuities, ZAMRE and ZATL interest, MENA interest, ZAAC
-workshops and training, Malawi sundry income, and all of Uganda). 'ytd' rows sit
+other income and annuities, ZAMRE and ZATL interest, MENA interest, Malawi sundry
+income, all of Uganda, and any ZHL amount the ledger total carries but its lines
+do not itemise). 'ytd' rows sit
 in the listing's own period, so they add up correctly to year to date but
 do not form a monthly trend.
 
@@ -151,9 +161,25 @@ class Listing:
         self.last = int(period[5:])
         self.period = period
         self.rows = []
+        self.ties = []     # (company, line, sheet, row, {month: column}) to tie by month
+        self.notes = []    # printed with the checks; not blocking
+        self._sheets = {}
 
     def sheet(self, name):
-        return {i: r for i, r in enumerate(self.wb[name].iter_rows(values_only=True), 1)}
+        """A sheet by name, ignoring case and stray spaces ('Zarib' became 'ZARIB')."""
+        key = name.strip().lower()
+        if key not in self._sheets:
+            match = [n for n in self.wb.sheetnames if n.strip().lower() == key]
+            if not match:
+                raise KeyError(f'no sheet {name!r} in the listing')
+            ws = self.wb[match[0]]
+            self._sheets[key] = (ws.title, {i: r for i, r in
+                                            enumerate(ws.iter_rows(values_only=True), 1)})
+        return self._sheets[key][1]
+
+    def title(self, name):
+        self.sheet(name)
+        return self._sheets[name.strip().lower()][0]
 
     def add(self, sheet, row, company, line, amount, month=None, currency='KES', department=None,
             **kw):
@@ -167,30 +193,80 @@ class Listing:
                    period_basis='month' if month else 'ytd', company_name=company,
                    revenue_line=line, department=department or LINES[line], currency=currency,
                    premium_local=premium if premium is not None else '',
-                   amount_local=round(amount, 4), source_sheet=sheet, source_row=row)
+                   amount_local=round(amount, 4), source_sheet=self.title(sheet), source_row=row)
         self.rows.append(rec)
 
-    def monthly(self, sheet, row, r, first, company, line, **kw):
+    def monthly(self, sheet, row, r, cols, company, line, **kw):
+        """One row per month, the month's column taken from the block's header row."""
         for m in range(1, self.last + 1):
-            self.add(sheet, row, company, line, num(c(r, first + m - 1)), month=m, **kw)
+            if m in cols:
+                self.add(sheet, row, company, line, num(c(r, cols[m])), month=m, **kw)
+
+    def month_cols(self, r):
+        """Header row -> {month: column}: real dates of the listing's year, or month
+        names. A blank spacer column between months (ZAAC ZFRF) is simply skipped."""
+        out = {}
+        for j in range(1, len(r) + 1):
+            v = c(r, j)
+            if isinstance(v, (dt.datetime, dt.date)):
+                if v.year == self.year:
+                    out.setdefault(v.month, j)
+                continue
+            t = text(v).lower().rstrip('.')
+            if t in MONTHS:
+                out.setdefault(MONTHS[t], j)
+        missing = [m for m in range(1, self.last + 1) if m not in out]
+        if missing:
+            raise ValueError(f'month header {[text(x) for x in r]} lacks months {missing}')
+        return out
+
+
+def find(s, pattern, col=None, start=1, end=None, need=None):
+    """First row from `start` whose cell (in `col`, or any cell) matches `pattern`;
+    with `need`, that row must also carry a number in column `need`. The sheets are
+    located by their own labels, so a listing that grows by a few rows still reads."""
+    rx = re.compile(pattern, re.I)
+    for i in range(start, (end or max(s)) + 1):
+        r = s.get(i, ())
+        cols = [col] if col else range(1, len(r) + 1)
+        if any(rx.search(text(c(r, j))) for j in cols) and (need is None or num(c(r, need)) is not None):
+            return i
+    raise ValueError(f'no row matching {pattern!r} from row {start}')
 
 
 def load_c_and_p(x):
     s = x.sheet('C&P')
-    for i in range(6, 19):
+    hdr = find(s, r'^CORPORATE TRUSTE', col=2)
+    cols = x.month_cols(s[hdr])
+    tot = find(s, r'^Total C&P', col=2, start=hdr)
+    for i in range(hdr + 1, tot):
         if text(c(s[i], 2)):
-            x.monthly('C&P', i, s[i], 4, 'C&P', 'pension_admin_fee', client_name=text(c(s[i], 2)),
-                      sector=sector_of(c(s[i], 3)))
-    x.monthly('C&P', 22, s[22], 4, 'C&P', 'other_income', client_name='Other Income',
+            x.monthly('C&P', i, s[i], cols, 'C&P', 'pension_admin_fee',
+                      client_name=text(c(s[i], 2)), sector=sector_of(c(s[i], 3)))
+    x.ties.append(('C&P', 'pension_admin_fee', 'C&P', tot, cols))
+    # "Other Income" is a heading and then a row of the same name; the row carries months.
+    oi = find(s, r'^Other Income$', col=2, start=tot, need=cols[1] if 1 in cols else None)
+    if not any(num(c(s[oi], j)) is not None for j in cols.values()):
+        oi = find(s, r'^Other Income$', col=2, start=oi + 1)
+    x.monthly('C&P', oi, s[oi], cols, 'C&P', 'other_income', client_name='Other Income',
               sector='Private')
 
 
 def load_zaac(x):
     s = x.sheet('ZAAC')
     co = 'ZAAC'
+    summ = find(s, r'^Summary$', col=1)
+    scols = x.month_cols(s[summ])
+    send = find(s, r'^TOTAL\s+EARNINGS', col=1, start=summ)
+
+    def summary_row(pattern):
+        return find(s, pattern, col=1, start=summ, end=send)
+
     # Actuarial: invoices in month blocks, each closed by the month's total in column 8.
+    hdr = find(s, r'^DATE$', col=1, start=send)
+    end = find(s, r'^TOTAL REVENUE', col=3, start=hdr)
     month = 1
-    for i in range(25, 367):
+    for i in range(hdr + 1, end):
         r = s[i]
         if num(c(r, 7)) is not None and text(c(r, 3)):
             x.add('ZAAC', i, co, 'actuarial_fees', num(c(r, 7)), month=month, department='Actuarial',
@@ -198,34 +274,59 @@ def load_zaac(x):
                   business_type=text(c(r, 5)), document_ref=text(c(r, 6)))
         if num(c(r, 8)) is not None:
             month += 1
+    x.ties.append((co, 'actuarial_fees', 'ZAAC', summary_row(r'^ACTUARIAL'), scols))
+
     # Consulting & Advisory: admin clients, then the one-off income above its total.
-    for i in list(range(373, 520)) + list(range(522, 533)):
+    hdr = find(s, r'^ADMIN CLIENTS', col=2, start=end)
+    cols = x.month_cols(s[hdr])
+    tot = find(s, r'^TOTALS? ADMIN', col=2, start=hdr)
+    oth = find(s, r'^Other Income & o', col=2, start=tot)
+    oend = find(s, r'^Total Other Inc', col=2, start=oth)
+    for i in list(range(hdr + 1, tot)) + list(range(oth + 1, oend)):
         r = s[i]
         if text(c(r, 2)):
-            x.monthly('ZAAC', i, r, 4, co, 'pension_admin_fee', department='Consulting & Advisory',
-                      division='Other income & one-off' if i >= 522 else 'Admin clients',
+            x.monthly('ZAAC', i, r, cols, co, 'pension_admin_fee', department='Consulting & Advisory',
+                      division='Other income & one-off' if i > oth else 'Admin clients',
                       client_name=text(c(r, 2)), sector=sector_of(c(r, 3)))
-    # ZFRF: schemes in several blocks; subtotal rows have no scheme name.
-    for i in range(548, 828):
-        r = s[i]
-        if text(c(r, 3)) and text(c(r, 3)) != 'Scheme Name':
-            x.monthly('ZAAC', i, r, 5, co, 'umbrella_fund', department='ZFRF',
-                      division=text(c(r, 1)), client_name=text(c(r, 3)), sector=sector_of(c(r, 4)),
+    x.ties.append((co, 'pension_admin_fee', 'ZAAC', summary_row(r'^CONSULTING'), scols))
+
+    # ZFRF: schemes in several blocks, each under its own "Scheme Name" header;
+    # subtotal rows have no scheme name.
+    zf = find(s, r'^ZFRF$', col=1, start=oend)
+    zend = find(s, r'^Total Revenue', start=zf)
+    cols = None
+    for i in range(zf + 1, zend):
+        r = s.get(i, ())
+        name = text(c(r, 3))
+        if name == 'Scheme Name':
+            cols = x.month_cols(r)
+        elif name and cols:
+            x.monthly('ZAAC', i, r, cols, co, 'umbrella_fund', department='ZFRF',
+                      division=text(c(r, 1)), client_name=name, sector=sector_of(c(r, 4)),
                       document_ref=text(c(r, 2)))
+    x.ties.append((co, 'umbrella_fund', 'ZAAC', summary_row(r'^ZFRF'), scols))
+
     # Retail: products under Vuna / Maisha / IDD headings.
+    rh = find(s, r'^SECTOR', col=2, start=zend)          # the Retail block's month header
+    cols = x.month_cols(s[rh])
+    gt = find(s, r'^Grand Total', col=1, start=rh)
     division = ''
-    for i in range(838, 857):
-        r = s[i]
+    for i in range(rh + 1, gt):
+        r = s.get(i, ())
         name = text(c(r, 1))
         if not text(c(r, 2)) and name and name.lower() not in ('total', 'grand total'):
             division = name
-        elif text(c(r, 2)):
-            x.monthly('ZAAC', i, r, 3, co, 'retail_income', department='Retail', division=division,
-                      client_name=name, sector=sector_of(c(r, 2)))
+        elif text(c(r, 2)) and name.lower() != 'total':
+            x.monthly('ZAAC', i, r, cols, co, 'retail_income', department='Retail',
+                      division=division, client_name=name, sector=sector_of(c(r, 2)))
+    x.ties.append((co, 'retail_income', 'ZAAC', summary_row(r'^RETAIL'), scols))
+
     # SaaS: credits; the month comes from each block's "<Month> Report" label.
+    sh = find(s, r'^Posting Date', col=1, start=gt)
+    se = find(s, r'^Total Revenue', start=sh)
     block = []
-    for i in range(868, 885):
-        r = s[i]
+    for i in range(sh + 1, se):
+        r = s.get(i, ())
         if num(c(r, 8)) is not None and text(c(r, 3)):
             block.append((i, r))
         label = text(c(r, 10)).split(' ')[0].lower()
@@ -235,35 +336,41 @@ def load_zaac(x):
                       department='SaaS', client_name=text(c(b, 3)), sector=sector_of(c(b, 4)),
                       business_type=text(c(b, 5)), document_ref=text(c(b, 6)))
             block = []
-    # Other income: management fees by entity per month, interest from the summary,
-    # and year-to-date figures for the rest (the September column is cumulative).
-    for i in range(891, 897):
-        x.monthly('ZAAC', i, s[i], 4, co, 'other_income', division='Management fees',
-                  client_name=text(c(s[i], 3)), sector='Private')
-    x.monthly('ZAAC', 9, s[9], 2, co, 'other_income', division='Interest income',
-              client_name='Interest Income', sector='Private')
-    for i in range(901, 905):
-        x.add('ZAAC', i, co, 'other_income', num(c(s[i], 12)), division='Other',
-              client_name=text(c(s[i], 3)), sector='Private')
+    if block:
+        raise ValueError(f'ZAAC SaaS rows {[j for j, _ in block]} have no month label')
+    x.ties.append((co, 'saas_income', 'ZAAC', summary_row(r'^SAAS'), scols))
+
+    # Other income: from October 2026 the listing states it only on the summary
+    # (interest, management fees, dividends), month by month.
+    for pattern, label in ((r'^OTHER INCOME\s*-\s*INT', 'Interest income'),
+                           (r'^OTHER INCOME\s*-\s*M', 'Management fees'),
+                           (r'^Dividend', 'Dividend income')):
+        try:
+            i = summary_row(pattern)
+        except ValueError:
+            continue
+        x.monthly('ZAAC', i, s[i], scols, co, 'other_income', division=label,
+                  client_name=label, sector='Private')
 
 
 def load_zarib(x):
-    s = x.sheet('Zarib')
+    s = x.sheet('ZARIB')
     co = 'ZARIB'
-    x.add('Zarib', 25, co, 'other_income', num(c(s[25], 3)), client_name='Interest Income',
-          sector='Private')
-    x.add('Zarib', 26, co, 'other_income', num(c(s[26], 3)), client_name='Other Income',
-          sector='Private')
-    x.add('Zarib', 30, co, 'retail_income', num(c(s[30], 3)), department='Retail',
-          client_name='Annuities', sector='Private')
-    for i in range(37, max(s) + 1):
+    for pattern, line, kw in ((r'^Interest Income', 'other_income', dict(client_name='Interest Income')),
+                              (r'^Other Income', 'other_income', dict(client_name='Other Income')),
+                              (r'^Annuities', 'retail_income', dict(department='Retail',
+                                                                   client_name='Annuities'))):
+        i = find(s, pattern, col=1, need=3)
+        x.add('ZARIB', i, co, line, num(c(s[i], 3)), sector='Private', **kw)
+    hdr = find(s, r'^Business Type', col=1)
+    for i in range(hdr + 1, max(s) + 1):
         r = s[i]
         if not text(c(r, 1)):
             continue
         month = month_of(c(r, 2))
         if not month:
-            raise ValueError(f'Zarib row {i}: no month in {c(r, 2)!r}')
-        x.add('Zarib', i, co, 'insurance_commissions', num(c(r, 11)), month=month,
+            raise ValueError(f'ZARIB row {i}: no month in {c(r, 2)!r}')
+        x.add('ZARIB', i, co, 'insurance_commissions', num(c(r, 11)), month=month,
               department=text(c(r, 9)), client_name=text(c(r, 4)), sector=sector_of(c(r, 5)),
               customer_type=text(c(r, 6)), business_type=text(c(r, 1)), insurer_name=text(c(r, 7)),
               class_of_business=text(c(r, 8)), premium=num(c(r, 10)))
@@ -272,9 +379,11 @@ def load_zarib(x):
 def load_zamre(x):
     s = x.sheet('ZAM Re')
     co = 'ZAMRE'
-    x.add('ZAM Re', 21, co, 'other_income', num(c(s[21], 3)), client_name='Interest Income',
+    i = find(s, r'^Interest Income', col=1, need=3)
+    x.add('ZAM Re', i, co, 'other_income', num(c(s[i], 3)), client_name='Interest Income',
           sector='Private')
-    for i in range(27, max(s) + 1):
+    hdr = find(s, r'^Insured$', col=1)
+    for i in range(hdr + 1, max(s) + 1):
         r = s[i]
         if not text(c(r, 1)):
             break
@@ -284,39 +393,80 @@ def load_zamre(x):
 
 
 def load_zhl(x):
+    """Two ledger blocks (interest, then other income such as dividends), each closed
+    by a total row. Income is credit less debit; a debit may sit in any of the
+    merged Debit columns (9-11)."""
     s = x.sheet('ZHL')
-    for i in list(range(9, 20)) + [28]:
-        r = s[i]
-        x.add('ZHL', i, 'ZHL', 'other_income', (num(c(r, 12)) or 0) - (num(c(r, 9)) or 0),
-              month=month_of(c(r, 1)), client_name=text(c(r, 4)), sector=sector_of(c(r, 3)),
-              business_type=text(c(r, 2)))
+    first = find(s, r'^Other Income$', col=1)
+    blocks = [(first, find(s, r'^Interest Income$', col=1, start=first))]
+    try:
+        o = find(s, r'^I\d+ Other Inc', col=1, start=blocks[0][1])
+        blocks.append((o, find(s, r'^Other Income$', col=1, start=o)))
+    except ValueError:
+        pass
+    for a, b in blocks:
+        itemised = 0.0
+        for i in range(a + 1, b):
+            r = s.get(i, ())
+            month = month_of(c(r, 1))
+            if not month:
+                continue
+            debit = sum(num(c(r, j)) or 0 for j in (9, 10, 11))
+            credit = sum(num(c(r, j)) or 0 for j in (12, 13))
+            itemised += credit - debit
+            x.add('ZHL', i, 'ZHL', 'other_income', credit - debit, month=month,
+                  client_name=text(c(r, 4)), sector=sector_of(c(r, 3)),
+                  business_type=text(c(r, 2)))
+        # The block's total row states the ledger balance (column 14). In October
+        # 2026 the interest lines fell 580,825.14 short of it, and the TB agrees
+        # with the stated balance, so the gap is a line missing from the detail:
+        # carried as one year-to-date row, labelled, rather than dropped.
+        stated = num(c(s[b], 14))
+        if stated is not None and abs(stated - itemised) > 1:
+            x.add('ZHL', b, 'ZHL', 'other_income', stated - itemised, sector='Private',
+                  client_name='Not itemised in the listing', division=text(c(s[b], 1)))
+            x.notes.append(f'ZHL {text(c(s[b], 1))}: itemised lines {itemised:,.2f}, block total '
+                           f'{stated:,.2f}; {stated - itemised:,.2f} added as "Not itemised '
+                           'in the listing"')
 
 
 def load_tanzania(x):
     s = x.sheet('Tanzania')
-    for i in range(6, 17):
+    hdr = find(s, r'^Invoice Date', col=3)
+    for i in range(hdr + 1, max(s) + 1):
         r = s[i]
+        if not text(c(r, 4)):
+            break
         x.add('Tanzania', i, 'ZATL', 'actuarial_fees', num(c(r, 6)), month=month_of(c(r, 3)),
               currency='TZS', client_name=text(c(r, 4)), sector=sector_of(c(r, 5)))
-    x.add('Tanzania', 22, 'ZATL', 'other_income', num(c(s[22], 6)), currency='TZS',
+    i = find(s, r'Interest Incom', col=4, need=6)
+    x.add('Tanzania', i, 'ZATL', 'other_income', num(c(s[i], 6)), currency='TZS',
           client_name='Interest Income', sector='Private')
 
 
 def load_nigeria(x):
     s = x.sheet('Nigeria')
-    for i in range(6, 71):
+    hdr = find(s, r'^Month$', col=1)
+    end = find(s, r'^Total YTD', col=4, start=hdr)
+    for i in range(hdr + 1, end):
         r = s[i]
         if month_of(c(r, 1)) and num(c(r, 5)) is not None:
             x.add('Nigeria', i, 'NIGERIA', 'actuarial_fees', num(c(r, 5)), month=month_of(c(r, 1)),
                   currency='NGN', client_name=text(c(r, 2)), sector=sector_of(c(r, 3)),
                   description=text(c(r, 4)))
-    x.add('Nigeria', 75, 'NIGERIA', 'other_income', num(c(s[75], 5)), month=month_of(c(s[75], 1)),
-          currency='NGN', client_name='Bad Debts Recovered', sector='Private')
+    b = find(s, r'^Bad Debts Recove', col=1, start=end)
+    bend = find(s, r'^Total YTD', col=4, start=b)
+    for i in range(b + 1, bend):
+        r = s[i]
+        if month_of(c(r, 1)) and num(c(r, 5)) is not None:
+            x.add('Nigeria', i, 'NIGERIA', 'other_income', num(c(r, 5)), month=month_of(c(r, 1)),
+                  currency='NGN', client_name='Bad Debts Recovered', sector='Private')
 
 
 def load_drc(x):
     s = x.sheet('DRC')
-    for i in range(14, max(s) + 1):
+    hdr = find(s, r'^Business Type', col=1)
+    for i in range(hdr + 1, max(s) + 1):
         r = s[i]
         if not text(c(r, 1)):
             break  # the rows after this are the same commissions again, by department
@@ -329,12 +479,24 @@ def load_drc(x):
 def load_rwanda(x):
     s = x.sheet('Rwanda')
     co, ccy = 'RWANDA', 'RWF'
-    for first, last, line in ((18, 29, 'actuarial_fees'), (38, 45, 'pension_admin_fee')):
-        for i in range(first, last + 1):
+    summ = find(s, r'^Revenue-Line', col=1)
+    scols = x.month_cols(s[summ])
+    for pattern, line in ((r'^ACTUARIAL FEES', 'actuarial_fees'),
+                          (r'^PENSION ADMIN FE', 'pension_admin_fee')):
+        a = find(s, pattern, col=1, start=summ + 1)
+        for i in range(a + 2, max(s) + 1):    # skip the account-number row under the heading
             r = s[i]
+            if not text(c(r, 1)):
+                break
             x.add('Rwanda', i, co, line, num(c(r, 4)), month=month_of(c(r, 1)), currency=ccy,
                   client_name=text(c(r, 6)), sector=sector_of(c(r, 7)), description=text(c(r, 3)))
-    for i in range(51, 990):
+    for pattern, line in ((r'^Actuarial', 'actuarial_fees'), (r'^Pension Admin', 'pension_admin_fee'),
+                          (r'^Insurance Commis', 'insurance_commissions')):
+        x.ties.append((co, line, 'Rwanda', find(s, pattern, col=1, start=summ), scols))
+    ic = find(s, r'^INSURANCE COMMIS', col=1, start=summ + 10)
+    hdr = find(s, r'^Date$', col=1, start=ic)
+    i = hdr
+    for i in range(hdr + 1, max(s) + 1):
         r = s[i]
         if not text(c(r, 3)):
             break
@@ -345,22 +507,27 @@ def load_rwanda(x):
               department=text(c(r, 8)).title(), client_name=text(c(r, 3)), sector=sector_of(c(r, 4)),
               division=text(c(r, 5)), insurer_name=text(c(r, 6)), class_of_business=text(c(r, 7)),
               document_ref=text(c(r, 2)), premium=num(c(r, 9)))
-    for i in (992, 993):
-        x.monthly('Rwanda', i, s[i], 4, co, 'other_income', currency=ccy,
-                  client_name=text(c(s[i], 2)), sector='Private')
+    cols = x.month_cols(s[find(s, r'^Jan$', start=i)])   # the small table under the listing
+    for pattern in (r'^Interest income', r'^Sundry Income'):
+        j = find(s, pattern, col=2, start=i)
+        x.monthly('Rwanda', j, s[j], cols, co, 'other_income', currency=ccy,
+                  client_name=text(c(s[j], 2)), sector='Private')
 
 
 def load_malawi(x):
     s = x.sheet('Malawi')
     co, ccy = 'MALAWI', 'MWK'
-    for i in range(6, 157):
+    inv = find(s, r'^INVESTMENT INCOM', col=1)
+    pen = find(s, r'^Pension Admin Fe', col=1, start=inv)
+    for i in range(inv + 1, pen):
         r = s[i]
         if num(c(r, 4)) is not None and month_of(c(r, 2)):
             x.add('Malawi', i, co, 'other_income', num(c(r, 4)), month=month_of(c(r, 2)),
                   currency=ccy, division='Investment income', client_name=text(c(r, 3)),
                   sector=sector_of(c(r, 6)))
     client = ''
-    for i in range(160, 211):
+    end = find(s, r'^TOTAL LEDGER', col=3, start=pen)
+    for i in range(pen + 1, end):
         r = s[i]
         amount = num(c(r, 4))
         name = text(c(r, 3))
@@ -371,33 +538,44 @@ def load_malawi(x):
         if not month_of(c(r, 2)):
             continue
         kw = dict(month=month_of(c(r, 2)), currency=ccy, client_name=client, description=name)
-        if '5% PUBLIC' in text(c(r, 5)).upper():
+        # Mwafuli fees: "95% private and 5% public"; the sheet's percentage is a
+        # dragged formula (96%, 97% ...), the group applies 95/5 throughout.
+        if client.upper().startswith('MWAFULI') or \
+                '5%PUBLIC' in text(c(r, 5)).upper().replace(' ', ''):
             x.add('Malawi', i, co, 'pension_admin_fee', amount * 0.95, sector='Private', **kw)
             x.add('Malawi', i, co, 'pension_admin_fee', amount * 0.05, sector='Public', **kw)
         else:
             x.add('Malawi', i, co, 'pension_admin_fee', amount, sector=sector_of(c(r, 5)), **kw)
-    x.add('Malawi', 219, co, 'other_income', num(c(s[219], 4)), currency=ccy,
+    i = find(s, r'^Sundry Income', col=3, start=end, need=4)
+    x.add('Malawi', i, co, 'other_income', num(c(s[i], 4)), currency=ccy,
           client_name='Sundry Income', sector='Private')
 
 
 def load_uganda(x):
     s = x.sheet('Uganda')
-    for i in range(5, 20):
-        x.add('Uganda', i, 'UGANDA', 'pension_admin_fee', num(c(s[i], 3)), currency='UGX',
-              client_name=text(c(s[i], 2)), sector=sector_of(c(s[i], 4)))
-    x.add('Uganda', 24, 'UGANDA', 'other_income', num(c(s[24], 3)), currency='UGX',
+    hdr = find(s, r'^Pension Admin Fe', col=2)
+    end = find(s, r'^TOTAL$', col=1, start=hdr)
+    for i in range(hdr + 1, end):
+        if text(c(s[i], 2)):
+            x.add('Uganda', i, 'UGANDA', 'pension_admin_fee', num(c(s[i], 3)), currency='UGX',
+                  client_name=text(c(s[i], 2)), sector=sector_of(c(s[i], 4)))
+    i = find(s, r'^Other Income$', col=2, start=end, need=3)
+    x.add('Uganda', i, 'UGANDA', 'other_income', num(c(s[i], 3)), currency='UGX',
           client_name='Other Income', sector='Private')
 
 
 def load_mena(x):
     s = x.sheet('Mena')
-    for i in range(6, 65):
+    hdr = find(s, r'^Date$', col=1)
+    end = find(s, r'^Total$', col=2, start=hdr)
+    for i in range(hdr + 1, end):
         r = s[i]
         if num(c(r, 5)) is not None and month_of(c(r, 1)):
             x.add('Mena', i, 'MENA', 'actuarial_fees', -num(c(r, 5)), month=month_of(c(r, 1)),
                   currency='AED', client_name=text(c(r, 2)), sector=sector_of(c(r, 3)),
                   business_type=text(c(r, 4)))
-    x.add('Mena', 71, 'MENA', 'other_income', -num(c(s[71], 5)), currency='AED',
+    i = find(s, r'Interes', col=2, start=end, need=5)
+    x.add('Mena', i, 'MENA', 'other_income', -num(c(s[i], 5)), currency='AED',
           client_name='Interest Income', sector='Private')
 
 
@@ -430,25 +608,19 @@ def check(x):
                     notes.append(f'  {co} {line} {sector}: rows {h:,.2f}, Revenue sheet {w:,.2f}')
         print(f'  {co:8} {total:>20,.2f}  control {num(c(ctl[37], col)) or 0:>20,.2f}')
 
-    def month_tie(company, line, sheet, row, first):
+    for company, line, sheet, row, cols in x.ties:
         src = x.sheet(sheet)[row]
         for m in range(1, x.last + 1):
             have = sum(r['amount_local'] for r in x.rows
                        if r['company_name'] == company and r['revenue_line'] == line
                        and r['period_basis'] == 'month' and r['period'] == f'{x.year}-{m:02d}')
-            want = num(c(src, first + m - 1)) or 0.0
-            if abs(have - want) > tolerance(want):
+            want = num(c(src, cols[m])) or 0.0
+            # Rwanda states whole francs and rounds its summary: a few francs a month
+            tol = max(tolerance(want), 10.0 if company == 'RWANDA' else 0.0)
+            if abs(have - want) > tol:
                 fails.append(f'{company} {line} month {m}: rows {have:,.2f}, summary {want:,.2f}')
-
-    month_tie('ZAAC', 'actuarial_fees', 'ZAAC', 5, 2)
-    month_tie('ZAAC', 'umbrella_fund', 'ZAAC', 7, 2)
-    month_tie('ZAAC', 'retail_income', 'ZAAC', 8, 2)
-    month_tie('ZAAC', 'saas_income', 'ZAAC', 11, 2)
-    month_tie('ZAAC', 'pension_admin_fee', 'ZAAC', 6, 2)
-    month_tie('RWANDA', 'actuarial_fees', 'Rwanda', 6, 2)
-    month_tie('RWANDA', 'pension_admin_fee', 'Rwanda', 7, 2)
-    month_tie('RWANDA', 'insurance_commissions', 'Rwanda', 8, 2)
-    month_tie('C&P', 'pension_admin_fee', 'C&P', 19, 4)
+    for n in x.notes:
+        print('note: ' + n)
     if notes:
         print('Sector split differs from the Revenue sheet (reported, not blocking):')
         print('\n'.join(notes))

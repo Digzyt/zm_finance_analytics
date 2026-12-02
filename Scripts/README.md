@@ -12,6 +12,7 @@ Six scripts, in the order a month runs through them:
 | `extract_client_statements.py` | Pulling the client's own `SCI Detailed` / `SFP Detailed`, per entity per month, into a spreadsheet. The benchmark. |
 | `compare_dbt_to_client.py` | Reconciling the dbt subsidiary SCI/SFP marts against that extract, line by line, and writing the recon workbook. |
 | `prepare_month_reference.py` | Each month, once the pack is published in the intake app: writes that month's FX rates, computed-tax rates and accrual movements as CSVs for the app's Reference data import. `--check` compares with what the app already holds instead. |
+| `build_warnings.py` | After a build: every dbt test that warns, against the last time it ran (same / UP / NEW). |
 | `dq_fault_test.py` | Proving every automated DQ check can fail: breaks one input per check inside a read-only query and confirms the check raises it. Run after changing a check (`dbt compile --target finance_pg --select dq_test_evaluations` first). |
 
 The monthly loop, end to end:
