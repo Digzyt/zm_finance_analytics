@@ -58,3 +58,10 @@ zamara_finance:
       client_id:     "{{ env_var('FABRIC_CLIENT_ID') }}"
       client_secret: "{{ env_var('FABRIC_CLIENT_SECRET') }}"
       threads: 2
+      # Not optional, despite reading like a nicety. Without it dbt emits a
+      # bare EXEC('CREATE SCHEMA [x]'), which a service principal cannot run:
+      # it fails with "Principal '<guid>@<tenant>' could not be resolved ...
+      # Server identity is not configured", pointing at an Azure AD setup page
+      # that is not the problem. prod_fabric already carries it; this target
+      # was missing it and would have failed on its first run.
+      schema_authorization: dbo

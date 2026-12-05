@@ -170,3 +170,161 @@
   {% do run_query(insert_sql) %}
   {% do run_query('commit') %}
 {% endmacro %}
+
+
+{% macro fabric__log_run_results_write(counts, overall, nodes, uploads) %}
+  {#
+    The same two history tables plus the alert baseline, on SQL in Microsoft
+    Fabric. Written against the WAREHOUSE surface, which is narrower than SQL
+    database in Fabric, so it runs on either.
+
+    Five things differ from the Postgres implementation, and none is cosmetic:
+
+      * `datetimeoffset` cannot be persisted in a Fabric warehouse. The
+        timestamps are `datetime2` holding UTC, so `started_at` is converted
+        rather than stored with its offset. Readers must treat these as UTC;
+        on Postgres the column knows its own zone and here it does not.
+      * There is no `create table if not exists`, and `create table` must
+        begin a batch, so each one is guarded on sys.tables and run through
+        `exec`.
+      * No primary key. Fabric does not enforce key constraints, so declaring
+        one would state something untrue. The `if not exists` around the
+        insert is what actually keeps a run from being logged twice.
+      * No `on conflict do nothing`.
+      * `insert ... values` takes at most 1000 rows per statement, and a build
+        of this project produces more nodes than that, so the node rows go in
+        batches.
+
+    `create schema` says `authorization dbo` deliberately. dbt's own
+    `fabric__create_schema` emits a bare `EXEC('CREATE SCHEMA [x]')`, which
+    fails for a service principal with "Principal '<guid>@<tenant>' could not
+    be resolved ... Server identity is not configured" -- and a service
+    principal is exactly what a scheduled Fabric job runs as.
+  #}
+
+  {% set create_sql %}
+    if not exists (select 1 from sys.schemas where name = 'data_quality')
+        exec('create schema data_quality authorization dbo');
+
+    if not exists (select 1 from sys.tables t
+                   join sys.schemas s on s.schema_id = t.schema_id
+                   where s.name = 'data_quality' and t.name = 'dq_run_log')
+    exec('create table data_quality.dq_run_log (
+        run_id            varchar(64)  not null,
+        command           varchar(32),
+        target_name       varchar(64),
+        invoked_by        varchar(256),
+        started_at        datetime2(6),
+        finished_at       datetime2(6),
+        models_ok         int,
+        models_error      int,
+        models_skipped    int,
+        tests_pass        int,
+        tests_warn        int,
+        tests_fail        int,
+        tests_error       int,
+        overall_status    varchar(16),
+        latest_tb_period  varchar(7),
+        active_upload_ids varchar(max)
+    )');
+
+    if not exists (select 1 from sys.tables t
+                   join sys.schemas s on s.schema_id = t.schema_id
+                   where s.name = 'data_quality' and t.name = 'dq_run_node_log')
+    exec('create table data_quality.dq_run_node_log (
+        run_id            varchar(64),
+        unique_id         varchar(512),
+        resource_type     varchar(32),
+        node_name         varchar(512),
+        status            varchar(32),
+        failures          int,
+        execution_time_s  decimal(10, 2),
+        message           varchar(max)
+    )');
+
+    -- Written by Scripts/send_dq_alerts.py: one row per recipient per build
+    -- whose alerts were actually sent. dq_alerts and C-33 measure "new"
+    -- against the last of these, so a manual build in between cannot swallow
+    -- an alert. Without this table the baseline is empty and every issue
+    -- looks new on every run.
+    if not exists (select 1 from sys.tables t
+                   join sys.schemas s on s.schema_id = t.schema_id
+                   where s.name = 'data_quality' and t.name = 'dq_alert_sent')
+    exec('create table data_quality.dq_alert_sent (
+        run_id            varchar(64),
+        recipient_email   varchar(256),
+        sent_at           datetime2(6),
+        mode              varchar(32),
+        new_issues        int,
+        recurring_issues  int,
+        fixed_issues      int
+    )');
+  {% endset %}
+  {% do run_query(create_sql) %}
+
+  {# A fabric target has no `user`. The identity that ran the build is the
+     service principal, so fall back to its client id -- an application id,
+     not a secret. #}
+  {% if target.user %}
+    {% set invoked_by = target.user | string %}
+  {% elif target.client_id %}
+    {% set invoked_by = target.client_id | string %}
+  {% else %}
+    {% set invoked_by = '' %}
+  {% endif %}
+
+  {% set insert_sql %}
+    if not exists (select 1 from data_quality.dq_run_log
+                   where run_id = '{{ invocation_id }}')
+    insert into data_quality.dq_run_log
+    select
+        '{{ invocation_id }}',
+        '{{ flags.WHICH }}',
+        '{{ target.name }}',
+        '{{ invoked_by | replace("'", "''") }}',
+        -- dbt renders run_started_at with an offset; cast through
+        -- datetimeoffset (legal in session, just not on disk) and land UTC.
+        cast(switchoffset(cast('{{ run_started_at }}' as datetimeoffset), 0)
+             as datetime2(6)),
+        sysutcdatetime(),
+        {{ counts['models_ok'] }}, {{ counts['models_error'] }}, {{ counts['models_skipped'] }},
+        {{ counts['tests_pass'] }}, {{ counts['tests_warn'] }}, {{ counts['tests_fail'] }}, {{ counts['tests_error'] }},
+        '{{ overall }}',
+    {% if uploads is not none %}
+        (select convert(varchar(7), max(period), 126) from {{ uploads }} where status = 'active'),
+        -- `lower` is not cosmetic: T-SQL renders a uniqueidentifier in
+        -- upper case and PostgreSQL renders a uuid in lower case, and this
+        -- database is BIN2 (case-sensitive), so the two spellings of the same
+        -- id would not compare equal.
+        (select string_agg(lower(cast(upload_id as varchar(36))), ',')
+                    within group (order by period)
+           from {{ uploads }} where status = 'active')
+    {% else %}
+        cast(null as varchar(7)),
+        cast(null as varchar(max))
+    {% endif %}
+    ;
+  {% endset %}
+  {% do run_query(insert_sql) %}
+
+  {% set node_rows = [] %}
+  {% for n in nodes %}
+    {% do node_rows.append(
+        "('" ~ invocation_id ~ "', '" ~ (n.unique_id | replace("'", "''"))
+        ~ "', '" ~ n.resource_type ~ "', '" ~ (n.name | replace("'", "''"))
+        ~ "', '" ~ n.status ~ "', " ~ (n.failures if n.failures is not none else 'null')
+        ~ ", " ~ n.execution_time ~ ", '" ~ (n.message | replace("'", "''")) ~ "')") %}
+  {% endfor %}
+
+  {# At most 1000 rows per `insert ... values` on Fabric, and a full build of
+     this project has more nodes than that. The size is a var so the chunking
+     path can be exercised on a small run:
+         dbt seed --vars '{run_log_node_batch: 2}'  #}
+  {% for chunk in node_rows | batch(var('run_log_node_batch', 500) | int) %}
+    {% set node_sql %}
+      insert into data_quality.dq_run_node_log values
+      {{ chunk | join(',\n') }};
+    {% endset %}
+    {% do run_query(node_sql) %}
+  {% endfor %}
+{% endmacro %}
