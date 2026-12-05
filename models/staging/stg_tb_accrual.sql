@@ -136,6 +136,6 @@ select
 
 from accrual a
 cross join periods p
-where p.period_end >= cast(a.period || '-01' as date)
+where p.period_end >= cast({{ dbt.concat(["a.period", "'-01'"]) }} as date)
 
 {% endif %}

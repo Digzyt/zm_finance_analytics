@@ -24,4 +24,4 @@ select
     cast(null as numeric(20, 4))      as "Amount",
     cast(null as numeric(20, 4))      as "Amount_KES",
     cast(null as text)                as period
-where false
+where 1 = 0

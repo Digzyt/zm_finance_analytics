@@ -30,4 +30,4 @@ select
     c.exception_codes
 from {{ ref('dq_test_evaluations') }} e
 left join {{ ref('dq_test_catalog') }} c on c.test_id = e.test_id
-where e.passed = false
+where {{ zamara_finance.is_false('e.passed') }}

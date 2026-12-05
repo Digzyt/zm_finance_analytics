@@ -36,8 +36,8 @@ sql_agg as (
         e.test_id,
         e.period,
         count(*)                                          as records_tested,
-        sum(case when e.passed then 1 else 0 end)         as records_passed,
-        sum(case when e.passed then 0 else 1 end)         as records_failed
+        sum(case when {{ zamara_finance.is_true('e.passed') }} then 1 else 0 end)         as records_passed,
+        sum(case when {{ zamara_finance.is_true('e.passed') }} then 0 else 1 end)         as records_failed
     from {{ ref('dq_test_evaluations') }} e
     join sql_latest l on l.test_id = e.test_id and l.period = e.period
     group by e.test_id, e.period

@@ -191,7 +191,7 @@ select
 
     fx_rate_applied,
     fx_rate_basis,
-    case when accrual_column_label is null then false else true end as has_client_accrual,
+    {{ zamara_finance.bool_expr('accrual_column_label is not null') }} as has_client_accrual,
     accrual_column_label,
 
     j.statement_line_code,
