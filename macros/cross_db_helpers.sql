@@ -172,6 +172,13 @@ cast(case when {{ expr }} then 1 else 0 end as bit)
 {% macro fabric__bool_literal(value) -%}cast({{ 1 if value else 0 }} as bit){%- endmacro %}
 
 
+{# A {% call %} wrapper for bool_expr, so a multi-line boolean expression
+   can be written as plain SQL instead of a quoted Jinja string. #}
+{% macro bool_col() -%}
+    {{ zamara_finance.bool_expr(caller()) }}
+{%- endmacro %}
+
+
 {% macro is_true(col) -%}
     {{ adapter.dispatch('is_true', 'zamara_finance')(col) }}
 {%- endmacro %}
@@ -221,6 +228,12 @@ cast(case when {{ expr }} then 1 else 0 end as bit)
    format we actually use gets its own macro rather than a format-string
    translator nobody can audit.
 ----------------------------------------------------------------------------- #}
+
+{# A boolean rendered as the status-banner tick or cross. #}
+{% macro tick_or_cross(col) -%}
+case when {{ zamara_finance.is_true(col) }} then {{ zamara_finance.unicode_char(10004) }} else {{ zamara_finance.unicode_char(10006) }} end
+{%- endmacro %}
+
 
 {% macro unicode_char(code_point) -%}
     {{ adapter.dispatch('unicode_char', 'zamara_finance')(code_point) }}

@@ -23,9 +23,12 @@
 --   test_id · period · unit_type · unit_key · entity · description
 --   · metric_value · threshold · passed (bool) · fail_reason
 --
--- Portability note (DISCIPLINES): this model uses `||` and `round(...)` for
--- readability. At the Fabric switch these become dbt.concat / explicit casts,
--- exactly as the staging layer already handles adapter differences.
+-- Portability note (DISCIPLINES): concatenation goes through dbt.concat, which
+-- renders `||` on Postgres and concat() on Fabric; booleans go through
+-- zamara_finance.bool_col / bool_expr, because T-SQL has no boolean type and
+-- `passed` lands there as BIT. Read `passed` with is_true / is_false, never
+-- bare. Note concat() treats NULL as '', where `||` yields NULL: where that
+-- difference mattered (C-32, C-33) the intent is spelled out with CASE.
 -- =============================================================================
 
 with
@@ -43,8 +46,8 @@ c05 as (
                      - coalesce(cast("Credit_Amount" as numeric(20,4)), 0)), 4)
              as numeric(20,4))                                                      as metric_value,
         cast(1.0 as numeric(20,4))                                                 as threshold,
-        abs(sum(coalesce(cast("Debit_Amount"  as numeric(20,4)), 0)
-              - coalesce(cast("Credit_Amount" as numeric(20,4)), 0))) <= 1.0        as passed,
+        {% call zamara_finance.bool_col() %}abs(sum(coalesce(cast("Debit_Amount"  as numeric(20,4)), 0)
+              - coalesce(cast("Credit_Amount" as numeric(20,4)), 0))) <= 1.0{% endcall %}        as passed,
         case when abs(sum(coalesce(cast("Debit_Amount" as numeric(20,4)), 0)
                        - coalesce(cast("Credit_Amount" as numeric(20,4)), 0))) > 1.0
              then {{ dbt.concat(["'Trial balance does not foot: net '", "round(sum(coalesce(cast(\"Debit_Amount\"  as numeric(20,4)), 0)
@@ -70,7 +73,7 @@ c08 as (
         cast('Accrual overlay nets to nil' as {{ dbt.type_string() }})             as description,
         cast(round(sum(cast(accrual_local as numeric(20,4))), 4) as numeric(20,4))                        as metric_value,
         cast(1.0 as numeric(20,4))                                                 as threshold,
-        abs(sum(cast(accrual_local as numeric(20,4)))) <= 1.0                                             as passed,
+        {% call zamara_finance.bool_col() %}abs(sum(cast(accrual_local as numeric(20,4)))) <= 1.0{% endcall %}                                             as passed,
         case when abs(sum(cast(accrual_local as numeric(20,4)))) > 1.0
              then {{ dbt.concat(["'Accrual overlay does not net to nil: '", "round(sum(cast(accrual_local as numeric(20,4))), 2)"]) }}
              else null end                                                         as fail_reason
@@ -95,8 +98,8 @@ c11 as (
                      - coalesce(cast(credit_kes as numeric(20,4)), 0)), 4)
              as numeric(20,4))                                                      as metric_value,
         cast(0.005 as numeric(20,4))                                               as threshold,
-        abs(sum(coalesce(cast(debit_kes  as numeric(20,4)), 0)
-              - coalesce(cast(credit_kes as numeric(20,4)), 0))) <= 0.005          as passed,
+        {% call zamara_finance.bool_col() %}abs(sum(coalesce(cast(debit_kes  as numeric(20,4)), 0)
+              - coalesce(cast(credit_kes as numeric(20,4)), 0))) <= 0.005{% endcall %}          as passed,
         case when abs(sum(coalesce(cast(debit_kes  as numeric(20,4)), 0)
                        - coalesce(cast(credit_kes as numeric(20,4)), 0))) > 0.005
              then {{ dbt.concat(["'Journal out of balance by KES '", "round(sum(coalesce(cast(debit_kes  as numeric(20,4)), 0)
@@ -143,7 +146,7 @@ c12 as (
         cast('Subsidiary budget rolls up to group budget' as {{ dbt.type_string() }}) as description,
         cast(round(g.group_kes - coalesce(s.sub_kes, 0), 4) as numeric(20,4))      as metric_value,
         cast(1.0 as numeric(20,4))                                                 as threshold,
-        abs(g.group_kes - coalesce(s.sub_kes, 0)) <= 1.0                           as passed,
+        {% call zamara_finance.bool_col() %}abs(g.group_kes - coalesce(s.sub_kes, 0)) <= 1.0{% endcall %}                           as passed,
         case when abs(g.group_kes - coalesce(s.sub_kes, 0)) > 1.0
              then {{ dbt.concat(["'Budget roll-up breaks by KES '", "round(g.group_kes - coalesce(s.sub_kes, 0), 2)"]) }}
              else null end                                                         as fail_reason
@@ -165,8 +168,8 @@ c17 as (
               where upper(t.company_name) = 'UGANDA' and t.period = p.period)
              as numeric(20,4))                                                      as metric_value,
         cast(0 as numeric(20,4))                                                   as threshold,
-        (select count(*) from {{ ref('rpt_subsidiary_tb') }} t
-              where upper(t.company_name) = 'UGANDA' and t.period = p.period) = 0   as passed,
+        {% call zamara_finance.bool_col() %}(select count(*) from {{ ref('rpt_subsidiary_tb') }} t
+              where upper(t.company_name) = 'UGANDA' and t.period = p.period) = 0{% endcall %}   as passed,
         case when (select count(*) from {{ ref('rpt_subsidiary_tb') }} t
                    where upper(t.company_name) = 'UGANDA' and t.period = p.period) > 0
              then 'Uganda appears in the TB union — it must be equity-accounted only'
@@ -192,7 +195,7 @@ c18 as (
         cast({{ dbt.concat(["'FX rate present ('", "n.rt", "')'"]) }} as {{ dbt.type_string() }})        as description,
         cast(case when f.currency is null then 0 else 1 end as numeric(20,4))      as metric_value,
         cast(1 as numeric(20,4))                                                   as threshold,
-        (f.currency is not null)                                                   as passed,
+        {% call zamara_finance.bool_col() %}(f.currency is not null){% endcall %}                                                   as passed,
         case when f.currency is null
              then {{ dbt.concat(["'Missing '", "n.rt", "' rate for '", "n.ccy", "' '", "n.period"]) }}
              else null end                                                         as fail_reason
@@ -213,21 +216,22 @@ c20 as (
         cast(description as {{ dbt.type_string() }})                               as description,
         cast(round(amount_after_accruals_local, 4) as numeric(20,4))               as metric_value,
         cast(0.005 as numeric(20,4))                                               as threshold,
-        not (statement_line_code is null and abs(amount_after_accruals_local) > 0.005) as passed,
+        {% call zamara_finance.bool_col() %}not (statement_line_code is null and abs(amount_after_accruals_local) > 0.005){% endcall %} as passed,
         -- An unmapped foreign-currency account still gets a KES figure (see
         -- rpt_subsidiary_tb), so the failure says which fallback produced it.
         -- A fallback rate must never be applied silently.
         case when statement_line_code is null and abs(amount_after_accruals_local) > 0.005
-             then 'Unmapped account carrying a balance — needs an account_map row'
-                  || case fx_rate_basis
+             then
+                  {%- set c20_fx_note %}
+                  case fx_rate_basis
                          when 'PACK_KES_UNMAPPED'
-                         then '. KES figure uses a fallback: the client''s own pack KES (rate '
-                              || round(cast(fx_rate_applied as numeric(20,8)), 6) || ')'
+                         then {{ dbt.concat(["'. KES figure uses a fallback: the client''s own pack KES (rate '", "round(cast(fx_rate_applied as numeric(20,8)), 6)", "')'"]) }}
                          when 'CLOSING_UNMAPPED_FALLBACK'
-                         then '. KES figure uses a fallback: closing rate '
-                              || round(cast(fx_rate_applied as numeric(20,8)), 6) || ' (no KES in pack)'
+                         then {{ dbt.concat(["'. KES figure uses a fallback: closing rate '", "round(cast(fx_rate_applied as numeric(20,8)), 6)", "' (no KES in pack)'"]) }}
                          else ''
                      end
+                  {%- endset -%}
+                  {{ dbt.concat(["'Unmapped account carrying a balance — needs an account_map row'", c20_fx_note]) }}
              else null end                                                         as fail_reason
     from {{ ref('rpt_subsidiary_tb') }}
 ),
@@ -261,7 +265,7 @@ c21 as (
         cast('Mapping spans do not overlap' as {{ dbt.type_string() }})            as description,
         cast(g.spans as numeric(20,4))                                             as metric_value,
         cast(1 as numeric(20,4))                                                   as threshold,
-        (o.company_name is null)                                                   as passed,
+        {% call zamara_finance.bool_col() %}(o.company_name is null){% endcall %}                                                   as passed,
         case when o.company_name is not null
              then 'Overlapping effective-dated mapping spans — would double-count'
              else null end                                                         as fail_reason
@@ -281,7 +285,7 @@ c22 as (
         cast('Translation plug is not masking unmapped balance' as {{ dbt.type_string() }}) as description,
         cast(round(unmapped_kes, 4) as numeric(20,4))                              as metric_value,
         cast(1.0 as numeric(20,4))                                                 as threshold,
-        abs(unmapped_kes) <= 1.0                                                   as passed,
+        {% call zamara_finance.bool_col() %}abs(unmapped_kes) <= 1.0{% endcall %}                                                   as passed,
         case when abs(unmapped_kes) > 1.0
              then {{ dbt.concat(["'Unmapped balance KES '", "round(unmapped_kes, 2)", "' hiding in the translation difference'"]) }}
              else null end                                                         as fail_reason
@@ -313,7 +317,7 @@ c25 as (
              as {{ dbt.type_string() }})                                           as description,
         cast(round(cast(a.amount_kes as numeric(20,4)), 4) as numeric(20,4))       as metric_value,
         cast(0 as numeric(20,4))                                                   as threshold,
-        (r.report_line_code is not null)                                           as passed,
+        {% call zamara_finance.bool_col() %}(r.report_line_code is not null){% endcall %}                                           as passed,
         case when r.report_line_code is null
              then {{ dbt.concat(["'Income-statement account '", "a.local_account_no", "' '''", "coalesce(a.description, '')", "''' ('", "coalesce(a.statement_line_code, 'not mapped')", "') has no Group P&L line, so its '", "round(cast(a.amount_kes as numeric(20,2)), 0)", "' KES is left out of the Group P&L'"]) }}
              else null end                                                         as fail_reason
@@ -365,8 +369,8 @@ c27 as (
         cast(round(coalesce(m.model_after_accruals, 0)
                  - coalesce(c.client_after_accruals, 0), 4) as numeric(20,4))      as metric_value,
         cast(1.0 as numeric(20,4))                                                 as threshold,
-        abs(coalesce(m.model_after_accruals, 0)
-          - coalesce(c.client_after_accruals, 0)) <= 1.0                           as passed,
+        {% call zamara_finance.bool_col() %}abs(coalesce(m.model_after_accruals, 0)
+          - coalesce(c.client_after_accruals, 0)) <= 1.0{% endcall %}                           as passed,
         case when abs(coalesce(m.model_after_accruals, 0)
                     - coalesce(c.client_after_accruals, 0)) <= 1.0 then null
              when c.local_account_no is null
@@ -442,8 +446,8 @@ c28 as (
         cast({{ dbt.concat(["c.statement_type", "' '", "c.client_label"]) }} as {{ dbt.type_string() }}) as description,
         cast(round(coalesce(o.ours_value, 0) - c.client_value, 4) as numeric(20,4)) as metric_value,
         cast(10.0 as numeric(20,4))                                                as threshold,
-        o.metric is not null
-          and abs(coalesce(o.ours_value, 0) - c.client_value) <= 10.0              as passed,
+        {% call zamara_finance.bool_col() %}o.metric is not null
+          and abs(coalesce(o.ours_value, 0) - c.client_value) <= 10.0{% endcall %}              as passed,
         case when o.metric is null
              then {{ dbt.concat(["'No '", "c.statement_type", "' for this entity-period in our marts (client shows '", "round(c.client_value, 2)", "')'"]) }}
              when abs(coalesce(o.ours_value, 0) - c.client_value) > 10.0
@@ -505,16 +509,18 @@ c29 as (
         cast({{ dbt.concat(["'TB category '", "coalesce(c.tb_category, o.tb_category)"]) }} as {{ dbt.type_string() }}) as description,
         cast(round(coalesce(o.ours_kes, 0) - coalesce(c.client_kes, 0), 4) as numeric(20,4)) as metric_value,
         cast(100.0 as numeric(20,4))                                               as threshold,
-        abs(coalesce(o.ours_kes, 0) - coalesce(c.client_kes, 0)) <= 100.0          as passed,
+        {% call zamara_finance.bool_col() %}abs(coalesce(o.ours_kes, 0) - coalesce(c.client_kes, 0)) <= 100.0{% endcall %}          as passed,
         case when abs(coalesce(o.ours_kes, 0) - coalesce(c.client_kes, 0)) <= 100.0 then null
              when c.tb_category is null
              then {{ dbt.concat(["'We have '", "round(o.ours_kes, 2)", "' in '", "o.tb_category", "'; the client TB has nothing in this category'"]) }}
              when o.tb_category is null
              then {{ dbt.concat(["'Client TB has '", "round(c.client_kes, 2)", "' in '", "c.tb_category", "'; we have nothing in this category'"]) }}
-             else c.tb_category || ' does not tie: ours ' || round(o.ours_kes, 2)
-                  || ' vs client ' || round(c.client_kes, 2)
-                  || ' (difference ' || round(o.ours_kes - c.client_kes, 2)
-                  || '). An account may be classified differently, or the client may have reclassified it this month'
+             else {{ dbt.concat([
+                      "c.tb_category",
+                      "' does not tie: ours '", "round(o.ours_kes, 2)",
+                      "' vs client '", "round(c.client_kes, 2)",
+                      "' (difference '", "round(o.ours_kes - c.client_kes, 2)",
+                      "'). An account may be classified differently, or the client may have reclassified it this month'"]) }}
         end                                                                        as fail_reason
     from {{ ref('stg_client_tb_categories') }} c
     full outer join (
@@ -568,7 +574,7 @@ c30_file_coverage as (
         cast({{ dbt.concat(["'Reference file '", "e.file_name", "' covers the period'"]) }} as {{ dbt.type_string() }}) as description,
         cast(case when h.period is null then 1 else 0 end as numeric(20,4))        as metric_value,
         cast(0 as numeric(20,4))                                                   as threshold,
-        h.period is not null                                                       as passed,
+        {% call zamara_finance.bool_col() %}h.period is not null{% endcall %}                                                       as passed,
         case when h.period is null
              then {{ dbt.concat(["e.file_name", "' has no rows for '", "e.period", "', although the trial balance does and the file started earlier. Extend the file for this month'"]) }}
              else null end                                                         as fail_reason
@@ -604,7 +610,7 @@ c30_tax as (
         cast('Computed tax rate continues from the prior month' as {{ dbt.type_string() }}) as description,
         cast(case when r.period is null and a.period is null then 1 else 0 end as numeric(20,4)) as metric_value,
         cast(0 as numeric(20,4))                                                   as threshold,
-        r.period is not null or a.period is not null                              as passed,
+        {% call zamara_finance.bool_col() %}r.period is not null or a.period is not null{% endcall %}                              as passed,
         case when r.period is null and a.period is null
              then {{ dbt.concat(["ep.company_name", "' had a tax rate in '", "ep.prior_period", "' but none in '", "ep.period", "', and its TB has no taxation account, so no tax is charged. Add the tax_rate row'"]) }}
              else null end                                                         as fail_reason
@@ -663,8 +669,8 @@ c31 as (
         cast('Debtor listing ties to TB trade receivables' as {{ dbt.type_string() }}) as description,
         cast(round(coalesce(j.debtors_kes, 0) - coalesce(j.tb_kes, 0), 4) as numeric(20,4)) as metric_value,
         cast(round(0.01 * abs(coalesce(j.tb_kes, 0)), 4) as numeric(20,4))        as threshold,
-        j.debtors_kes is not null and j.tb_kes is not null
-            and abs(j.debtors_kes - j.tb_kes) <= 0.01 * abs(j.tb_kes)             as passed,
+        {% call zamara_finance.bool_col() %}j.debtors_kes is not null and j.tb_kes is not null
+            and abs(j.debtors_kes - j.tb_kes) <= 0.01 * abs(j.tb_kes){% endcall %}             as passed,
         case when j.debtors_kes is null
              then {{ dbt.concat(["'No debtor listing for '", "j.company_name", "' in '", "j.period", "', although its TB carries trade receivables of '", "round(cast(j.tb_kes as numeric(20,2)), 0)", "' KES'"]) }}
              when j.tb_kes is null
@@ -711,15 +717,21 @@ c32 as (
         cast(t.description as {{ dbt.type_string() }})                             as description,
         cast(t.amount_after_accruals_kes as numeric(20,4))                         as metric_value,
         cast(0 as numeric(20,4))                                                   as threshold,
-        not (t.period = f.first_period and t.period > ef.first_period)             as passed,
+        {% call zamara_finance.bool_col() %}not (t.period = f.first_period and t.period > ef.first_period){% endcall %}             as passed,
         case when t.period = f.first_period and t.period > ef.first_period
-             then 'New account this month, balance '
-                  || round(cast(t.amount_after_accruals_kes as numeric(20,2)), 0) || ' KES. '
-                  || case when t.statement_line_code is null
+             then
+                  {%- set c32_mapping %}
+                  case when t.statement_line_code is null
                           then 'Not mapped: map it in the intake app (see C-20)'
-                          else 'Mapped to ' || t.statement_line_code
-                               || coalesce(' by ' || m.created_by, '')
-                               || '. Confirm the mapping is right' end
+                          else {{ dbt.concat([
+                                   "'Mapped to '", "t.statement_line_code",
+                                   "case when m.created_by is null then '' else " ~ dbt.concat(["' by '", "m.created_by"]) ~ " end",
+                                   "'. Confirm the mapping is right'"]) }} end
+                  {%- endset -%}
+                  {{ dbt.concat([
+                       "'New account this month, balance '",
+                       "round(cast(t.amount_after_accruals_kes as numeric(20,2)), 0)",
+                       "' KES. '", c32_mapping]) }}
              else null end                                                         as fail_reason
     from {{ ref('rpt_subsidiary_tb') }} t
     join c32_first f
@@ -753,7 +765,7 @@ c33_since as (
         {% if run_log is not none %}
         (select max(started_at) from {{ run_log }} where command = 'build'),
         {% endif %}
-        current_timestamp - interval '7 days') as since
+        {{ zamara_finance.days_ago(7) }}) as since
 ),
 c33 as (
     select
@@ -767,21 +779,25 @@ c33 as (
              as {{ dbt.type_string() }})                                           as description,
         cast(a.mapping_id as numeric(20,4))                                        as metric_value,
         cast(0 as numeric(20,4))                                                   as threshold,
-        not coalesce(a.created_at > s.since or a.updated_at > s.since
-                     or a.deleted_at > s.since, false)                             as passed,
+        {% call zamara_finance.bool_col() %}not coalesce(a.created_at > s.since or a.updated_at > s.since
+                     or a.deleted_at > s.since, {{ zamara_finance.bool_literal(false) }}){% endcall %}                             as passed,
         case when a.deleted_at > s.since
-             then 'Deleted by ' || coalesce(a.deleted_by, '?') || ' on '
-                  || to_char(a.deleted_at, 'YYYY-MM-DD HH24:MI')
-                  || coalesce(': ' || a.delete_reason, '')
+             then {{ dbt.concat([
+                      "'Deleted by '", "coalesce(a.deleted_by, '?')", "' on '",
+                      zamara_finance.format_ts_minute('a.deleted_at'),
+                      "case when a.delete_reason is null then '' else " ~ dbt.concat(["': '", "a.delete_reason"]) ~ " end"]) }}
              when a.created_at > s.since
-             then 'Added by ' || coalesce(a.created_by, '?') || ' on '
-                  || to_char(a.created_at, 'YYYY-MM-DD HH24:MI') || ', effective from '
-                  || cast(a.effective_from as {{ dbt.type_string() }})
-                  || coalesce(': ' || a.notes, '')
+             then {{ dbt.concat([
+                      "'Added by '", "coalesce(a.created_by, '?')", "' on '",
+                      zamara_finance.format_ts_minute('a.created_at'),
+                      "', effective from '",
+                      "cast(a.effective_from as " ~ dbt.type_string() ~ ")",
+                      "case when a.notes is null then '' else " ~ dbt.concat(["': '", "a.notes"]) ~ " end"]) }}
              when a.updated_at > s.since
-             then 'Changed by ' || coalesce(a.updated_by, '?') || ' on '
-                  || to_char(a.updated_at, 'YYYY-MM-DD HH24:MI')
-                  || coalesce(', now effective to ' || cast(a.effective_to as {{ dbt.type_string() }}), '')
+             then {{ dbt.concat([
+                      "'Changed by '", "coalesce(a.updated_by, '?')", "' on '",
+                      zamara_finance.format_ts_minute('a.updated_at'),
+                      "case when a.effective_to is null then '' else " ~ dbt.concat(["', now effective to '", "cast(a.effective_to as " ~ dbt.type_string() ~ ")"]) ~ " end"]) }}
              else null end                                                         as fail_reason
     from {{ source('intake', 'account_map') }} a
     cross join c33_since s
@@ -813,7 +829,7 @@ c34 as (
         cast('Earnings Listing ties to TB income by month' as {{ dbt.type_string() }}) as description,
         cast(round(j.listing_local - j.tb_local, 4) as numeric(20,4))              as metric_value,
         cast(round(greatest(10, 0.0001 * abs(j.tb_local)), 4) as numeric(20,4))    as threshold,
-        abs(j.listing_local - j.tb_local) <= greatest(10, 0.0001 * abs(j.tb_local)) as passed,
+        {% call zamara_finance.bool_col() %}abs(j.listing_local - j.tb_local) <= greatest(10, 0.0001 * abs(j.tb_local)){% endcall %} as passed,
         case when abs(j.listing_local - j.tb_local) > greatest(10, 0.0001 * abs(j.tb_local))
              then {{ dbt.concat(["'Listing '", "round(cast(j.listing_local as numeric(20,2)), 0)", "' vs TB movement '", "round(cast(j.tb_local as numeric(20,2)), 0)", "' '", "j.currency", "': month difference '", "round(cast(j.listing_local - j.tb_local as numeric(20,2)), 0)", "', YTD difference '", "round(cast(j.ytd_gap_local as numeric(20,2)), 0)"]) }}
              else null end                                                         as fail_reason
@@ -834,7 +850,7 @@ app_checks as (
         cast({{ dbt.concat(["a.check_id", "': '", "a.check_title"]) }} as {{ dbt.type_string() }})       as description,
         cast(coalesce(a.affected_count, 0) as numeric(20,4))                       as metric_value,
         cast(0 as numeric(20,4))                                                   as threshold,
-        a.status = 'pass'                                                          as passed,
+        {% call zamara_finance.bool_col() %}a.status = 'pass'{% endcall %}                                                          as passed,
         case when a.status = 'fail'
              then cast({{ dbt.concat(["'Upload check '", "a.check_id", "': '", "a.message"]) }} as {{ dbt.type_string() }})
              else null end                                                         as fail_reason
