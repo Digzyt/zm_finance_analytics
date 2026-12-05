@@ -50,8 +50,8 @@ by_test as (
         period,
         test_id,
         count(*)                                                             as n,
-        count(*) filter (where not passed)                                   as failed,
-        coalesce(sum(abs(metric_value)) filter (where not passed), 0)        as failed_amount
+        {{ zamara_finance.count_if(zamara_finance.is_false('passed')) }}     as failed,
+        coalesce({{ zamara_finance.sum_if('abs(metric_value)', zamara_finance.is_false('passed')) }}, 0) as failed_amount
     from evaluations
     group by period, test_id
 ),
@@ -76,20 +76,20 @@ flags as (
 status as (
     select
         f.*,
-        c27_n > 0 and c27_failed = 0                                        as tb_reconciled,
-        c05_failed = 0                                                       as tb_foots,
-        entities_loaded >= entities_expected                                 as entities_complete,
-        c08_failed = 0                                                       as accruals_ok,
-        c28_n > 0 and c28_failed = 0                                         as statements_tie,
-        c29_n > 0 and c29_failed = 0                                         as categories_tie,
-        c30_failed = 0                                                       as reference_complete,
-        consol_variance_kes <= 1                                             as consol_nil
+        {{ zamara_finance.bool_expr('c27_n > 0 and c27_failed = 0') }}       as tb_reconciled,
+        {{ zamara_finance.bool_expr('c05_failed = 0') }}                     as tb_foots,
+        {{ zamara_finance.bool_expr('entities_loaded >= entities_expected') }} as entities_complete,
+        {{ zamara_finance.bool_expr('c08_failed = 0') }}                     as accruals_ok,
+        {{ zamara_finance.bool_expr('c28_n > 0 and c28_failed = 0') }}       as statements_tie,
+        {{ zamara_finance.bool_expr('c29_n > 0 and c29_failed = 0') }}       as categories_tie,
+        {{ zamara_finance.bool_expr('c30_failed = 0') }}                     as reference_complete,
+        {{ zamara_finance.bool_expr('consol_variance_kes <= 1') }}           as consol_nil
     from flags f
 )
 
 select
     period,
-    period = (select max(period) from periods)                               as is_latest_period,
+    {{ zamara_finance.bool_expr('period = (select max(period) from periods)') }} as is_latest_period,
     entities_expected,
     entities_loaded,
     tb_reconciled,
@@ -105,24 +105,33 @@ select
     c30_failed                                                               as reference_gaps,
     c20_failed                                                               as unmapped_balances,
     cast(round(consol_variance_kes, 2) as numeric(20, 2))                    as consol_variance_kes,
-    case when tb_reconciled and tb_foots and entities_complete and accruals_ok
-              and (statements_tie or c28_n = 0) and consol_nil
+    case when {{ zamara_finance.is_true('tb_reconciled') }} and {{ zamara_finance.is_true('tb_foots') }}
+              and {{ zamara_finance.is_true('entities_complete') }} and {{ zamara_finance.is_true('accruals_ok') }}
+              and ({{ zamara_finance.is_true('statements_tie') }} or c28_n = 0)
+              and {{ zamara_finance.is_true('consol_nil') }}
          then 'OK' else 'REVIEW' end                                         as overall_status,
 
-    'TB reconciled ' || case when tb_reconciled then chr(10004) else chr(10006) end
-    || ' ' || chr(183) || ' ' || entities_loaded || '/' || entities_expected || ' entities loaded '
-             || case when entities_complete then chr(10004) else chr(10006) end
-    || ' ' || chr(183) || ' Accruals posted ' || case when accruals_ok then chr(10004) else chr(10006) end
-    || ' ' || chr(183) || ' Statements tie '
-             || case when c28_n = 0 then 'n/a'
-                     else (c28_n - c28_failed) || '/' || c28_n || ' '
-                          || case when statements_tie then chr(10004) else chr(10006) end end
-    || ' ' || chr(183) || ' Reference data ' || case when reference_complete then chr(10004)
-                                    else chr(10006) || ' (' || c30_failed || ' gaps)' end
-    || ' ' || chr(183) || ' Consol variance: ' || case when consol_nil then 'nil'
-                                      else to_char(consol_variance_kes, 'FM999,999,999,990') end
-    || ' ' || chr(183) || ' As at ' || period                                                 as banner_text,
+    {%- set tick  = zamara_finance.unicode_char(10004) -%}
+    {%- set cross = zamara_finance.unicode_char(10006) -%}
+    {%- set dot   = zamara_finance.unicode_char(183) -%}
+    {%- set statements = "case when c28_n = 0 then 'n/a' else "
+            ~ dbt.concat(["(c28_n - c28_failed)", "'/'", "c28_n", "' '", zamara_finance.tick_or_cross('statements_tie')])
+            ~ " end" -%}
+    {%- set reference = "case when " ~ zamara_finance.is_true('reference_complete')
+            ~ " then " ~ tick ~ " else "
+            ~ dbt.concat([cross, "' ('", "c30_failed", "' gaps)'"]) ~ " end" -%}
+    {%- set consol = "case when " ~ zamara_finance.is_true('consol_nil') ~ " then 'nil' else "
+            ~ zamara_finance.format_thousands('consol_variance_kes') ~ " end" -%}
+    {{ dbt.concat([
+         "'TB reconciled '", zamara_finance.tick_or_cross('tb_reconciled'),
+         "' '", dot, "' '", "entities_loaded", "'/'", "entities_expected",
+         "' entities loaded '", zamara_finance.tick_or_cross('entities_complete'),
+         "' '", dot, "' Accruals posted '", zamara_finance.tick_or_cross('accruals_ok'),
+         "' '", dot, "' Statements tie '", statements,
+         "' '", dot, "' Reference data '", reference,
+         "' '", dot, "' Consol variance: '", consol,
+         "' '", dot, "' As at '", "period"]) }}                                               as banner_text,
 
     cast('{{ invocation_id }}' as {{ dbt.type_string() }})                   as run_id,
-    cast('{{ run_started_at }}' as timestamp with time zone)                 as refreshed_at
+    cast('{{ run_started_at }}' as {{ zamara_finance.type_timestamptz() }}) as refreshed_at
 from status

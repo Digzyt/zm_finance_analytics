@@ -172,6 +172,13 @@ cast(case when {{ expr }} then 1 else 0 end as bit)
 {% macro fabric__bool_literal(value) -%}cast({{ 1 if value else 0 }} as bit){%- endmacro %}
 
 
+{# A {% call %} wrapper for bool_expr, so a multi-line boolean expression
+   can be written as plain SQL instead of a quoted Jinja string. #}
+{% macro bool_col() -%}
+    {{ zamara_finance.bool_expr(caller()) }}
+{%- endmacro %}
+
+
 {% macro is_true(col) -%}
     {{ adapter.dispatch('is_true', 'zamara_finance')(col) }}
 {%- endmacro %}
@@ -191,7 +198,96 @@ cast(case when {{ expr }} then 1 else 0 end as bit)
 
 
 {# -----------------------------------------------------------------------------
+   Conditional aggregates. PostgreSQL's FILTER clause has no T-SQL equivalent,
+   so the default keeps the existing (and faster) FILTER form and Fabric falls
+   back to the CASE form. Both ignore NULLs from the CASE, so the result is the
+   same on either adapter.
+----------------------------------------------------------------------------- #}
+
+{% macro count_if(condition) -%}
+    {{ adapter.dispatch('count_if', 'zamara_finance')(condition) }}
+{%- endmacro %}
+
+{% macro default__count_if(condition) -%}count(*) filter (where {{ condition }}){%- endmacro %}
+
+{% macro fabric__count_if(condition) -%}count(case when {{ condition }} then 1 end){%- endmacro %}
+
+
+{% macro sum_if(expression, condition) -%}
+    {{ adapter.dispatch('sum_if', 'zamara_finance')(expression, condition) }}
+{%- endmacro %}
+
+{% macro default__sum_if(expression, condition) -%}sum({{ expression }}) filter (where {{ condition }}){%- endmacro %}
+
+{% macro fabric__sum_if(expression, condition) -%}sum(case when {{ condition }} then {{ expression }} end){%- endmacro %}
+
+
+{# -----------------------------------------------------------------------------
+   Character and number formatting. chr() is Postgres; T-SQL spells the same
+   Unicode code point nchar(). to_char() has no T-SQL equivalent at all, so each
+   format we actually use gets its own macro rather than a format-string
+   translator nobody can audit.
+----------------------------------------------------------------------------- #}
+
+{# A boolean rendered as the status-banner tick or cross. #}
+{% macro tick_or_cross(col) -%}
+case when {{ zamara_finance.is_true(col) }} then {{ zamara_finance.unicode_char(10004) }} else {{ zamara_finance.unicode_char(10006) }} end
+{%- endmacro %}
+
+
+{% macro unicode_char(code_point) -%}
+    {{ adapter.dispatch('unicode_char', 'zamara_finance')(code_point) }}
+{%- endmacro %}
+
+{% macro default__unicode_char(code_point) -%}chr({{ code_point }}){%- endmacro %}
+
+{% macro fabric__unicode_char(code_point) -%}nchar({{ code_point }}){%- endmacro %}
+
+
+{# 'YYYY-MM-DD HH24:MI' -- minute precision, no seconds, no timezone. #}
+{% macro format_ts_minute(col) -%}
+    {{ adapter.dispatch('format_ts_minute', 'zamara_finance')(col) }}
+{%- endmacro %}
+
+{% macro default__format_ts_minute(col) -%}to_char({{ col }}, 'YYYY-MM-DD HH24:MI'){%- endmacro %}
+
+{% macro fabric__format_ts_minute(col) -%}format({{ col }}, 'yyyy-MM-dd HH:mm'){%- endmacro %}
+
+
+{# Thousands-separated integer, no decimals, no leading blank (Postgres FM). #}
+{% macro format_thousands(expression) -%}
+    {{ adapter.dispatch('format_thousands', 'zamara_finance')(expression) }}
+{%- endmacro %}
+
+{% macro default__format_thousands(expression) -%}to_char({{ expression }}, 'FM999,999,999,990'){%- endmacro %}
+
+{% macro fabric__format_thousands(expression) -%}format({{ expression }}, '#,##0'){%- endmacro %}
+
+
+{# -----------------------------------------------------------------------------
+   Time arithmetic and types.
+----------------------------------------------------------------------------- #}
+
+{% macro days_ago(n) -%}
+    {{ adapter.dispatch('days_ago', 'zamara_finance')(n) }}
+{%- endmacro %}
+
+{% macro default__days_ago(n) -%}current_timestamp - interval '{{ n }} days'{%- endmacro %}
+
+{% macro fabric__days_ago(n) -%}dateadd(day, -{{ n }}, sysdatetimeoffset()){%- endmacro %}
+
+
+{% macro type_timestamptz() -%}
+    {{ adapter.dispatch('type_timestamptz', 'zamara_finance')() }}
+{%- endmacro %}
+
+{% macro default__type_timestamptz() -%}timestamp with time zone{%- endmacro %}
+
+{% macro fabric__type_timestamptz() -%}datetimeoffset{%- endmacro %}
+
+
+{# -----------------------------------------------------------------------------
    Dialect lint regex (for CI use). Surface accidental Postgres-isms before a PR:
-       grep -RIEn '\|\||TO_CHAR\(|DATE_TRUNC\(|EXTRACT\(|::|ILIKE|JSONB' \
+       grep -RIEn '\|\||TO_CHAR\(|DATE_TRUNC\(|EXTRACT\(|::|ILIKE|JSONB|CHR\(|FILTER *\(WHERE|TIMESTAMP WITH TIME ZONE' \
             datamodel/models/ datamodel/macros/ && echo "ERROR: Postgres-specific syntax found"
 ----------------------------------------------------------------------------- #}
