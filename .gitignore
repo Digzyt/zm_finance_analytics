@@ -22,3 +22,5 @@ Thumbs.db
 
 .venv
 load_june_2026.py
+# Data quality alert dry runs (contain client figures)
+Scripts/out/dq_alerts/

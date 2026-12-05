@@ -11,6 +11,9 @@ Six scripts, in the order a month runs through them:
 | `extract_debtor_analysis.py` | Rebuilding `debtor_analysis.csv` from the standardized debtor intake (`Internal/Debtors_Master_Data_Template.xlsx`). Run each month when the debtor pack is issued. |
 | `extract_client_statements.py` | Pulling the client's own `SCI Detailed` / `SFP Detailed`, per entity per month, into a spreadsheet. The benchmark. |
 | `compare_dbt_to_client.py` | Reconciling the dbt subsidiary SCI/SFP marts against that extract, line by line, and writing the recon workbook. |
+| `prepare_month_reference.py` | Each month, once the pack is published in the intake app: writes that month's FX rates, computed-tax rates and accrual movements as CSVs for the app's Reference data import. `--check` compares with what the app already holds instead. |
+| `build_warnings.py` | After a build: every dbt test that warns, against the last time it ran (same / UP / NEW). |
+| `dq_fault_test.py` | Proving every automated DQ check can fail: breaks one input per check inside a read-only query and confirms the check raises it. Run after changing a check (`dbt compile --target finance_pg --select dq_test_evaluations` first). |
 
 The monthly loop, end to end:
 
@@ -406,3 +409,51 @@ progress), so this is part of the monthly pack, not a system feed.
 - Non-numeric cells in a numeric column are read as NULL and reported in the dry run's
   data-quality notes (the template has leaked labels like 'IPMI' and working notes like
   'whtax' into the `Collections` column on a few rows).
+
+---
+
+## `send_dq_alerts.py` - data quality alerts after a build
+
+Run after `dbt build`. Reads `data_quality.dq_alerts` and writes each person a short summary
+of the checks in their area that are **new or worse** since the previous build, with
+still-open High items and fixed items as counts. Nobody with nothing new or worse gets one.
+Who gets what is `seeds/reference/dq_alert_routing.csv` (placeholder recipients until the
+real owners are agreed; edit it and run `dbt build --selector dq_only`).
+
+```bash
+dbt build
+python Scripts/send_dq_alerts.py              # dry run: .eml files + alert_log.csv in Scripts/out/dq_alerts
+```
+
+- **Email.** Default is a dry run (.eml files only). `--test-to you@...` sends every summary to one address;
+  `--send` sends for real, copying each route's `cc_email`. Sent through Zoho (qivolabs.com mail):
+  set `DQ_SMTP_USER` and `DQ_SMTP_PASSWORD` (a Zoho app-specific password); `DQ_SMTP_HOST`,
+  `DQ_SMTP_PORT` and `DQ_ALERT_FROM` have defaults. each summary links to the ZM Finance
+  reports in Power BI (`DQ_REPORT_URL` overrides the link). Addresses still on `@example.com` placeholders are never sent to.
+- **Recipients:** every route goes to Karithi until the area owners are named (see `notes`).
+- **Automatic runs:** `run_build_and_alerts.py` (below) does the build and the send together; it needs
+  a scheduler on an always-on machine. Until one is set up, run the send by hand after `dbt build`.
+- The first build after `dq_alerts` is deployed is the **baseline**: nothing to compare with, so nothing is written.
+- `alert_log.csv` records every summary; a person is never given the same build twice.
+- History lives in `dq_alert_runs` and `dq_failure_history`, appended each build and kept by `--full-refresh`.
+
+---
+
+## `run_build_and_alerts.py` - the unattended routine
+
+What a scheduler runs (cron on the server, Windows Task Scheduler, or the intake app after
+an upload): `dbt build`, then `send_dq_alerts.py --send`. If the build fails, no alerts go out
+and a short failure notice goes to `DQ_ALERT_ADMIN` instead. One run at a time; each run logs to
+`logs/scheduled/`. Settings and cron / `schtasks` examples are at the top of the script.
+
+```bash
+python Scripts/run_build_and_alerts.py                          # full build, real send
+python Scripts/run_build_and_alerts.py --selector after_tb_upload
+python Scripts/run_build_and_alerts.py --dry-run                # alerts as files only
+python Scripts/run_build_and_alerts.py --if-changed             # build only if new data landed
+python Scripts/run_build_and_alerts.py --check-only             # is a build due? (reads only)
+```
+
+`--if-changed` is what the scheduler runs every 15 minutes. It builds only when a pack upload,
+a mapping or any app-owned reference table changed after the last build started (per
+`data_quality.dq_run_log`); otherwise it exits in a second. The app and dbt share only tables.

@@ -14,7 +14,10 @@
 --   1. Automated in-warehouse controls — aggregated from dq_test_evaluations,
 --      recomputed on every dbt build (run_basis = 'SQL (dbt)').
 --   2. Controls verified outside the warehouse (reseed / recon scripts, or a
---      manual attestation) — carried in the dq_external_results seed.
+--      manual attestation) — carried in the dq_external_results seed. A seed
+--      row is dropped once the control has evaluations of its own: since
+--      December 2026 C-01, C-02, C-03, C-04, C-06, C-09 and C-19 come from the
+--      tb_intake app's upload checks (stg_app_check_results).
 --
 -- Every row is joined to dq_test_catalog for the control's title, block,
 -- severity, tolerance, owners and evidence. The page drills from a row here
@@ -70,6 +73,9 @@ ext_rows as (
         cast(as_of    as {{ dbt.type_string() }})         as as_of,
         cast(note     as {{ dbt.type_string() }})         as note
     from {{ ref('dq_external_results') }}
+    -- A control the warehouse now evaluates itself (for C-01 to C-19, from the
+    -- tb_intake app's upload checks) is not also shown from the hand-typed seed.
+    where test_id not in (select test_id from sql_latest)
 ),
 
 unioned as (
@@ -102,6 +108,16 @@ select
     c.method,
     c.evidence,
     c.owner_preparer,
-    c.owner_reviewer
+    c.owner_reviewer,
+    -- plain-English text for the Data Quality page (dashboard review item 20):
+    -- what the control checks, what to do when it fails, and what its block covers
+    c.plain_english,
+    c.if_it_fails,
+    b.block_order,
+    b.block_question,
+    b.block_summary,
+    -- the build that produced this row; history in data_quality.dq_run_log
+    cast('{{ invocation_id }}' as {{ dbt.type_string() }})   as run_id
 from unioned u
 left join {{ ref('dq_test_catalog') }} c on c.test_id = u.test_id
+left join {{ ref('dq_block_guide') }} b on b.block = c.block

@@ -49,6 +49,26 @@ select
     is_current,
     is_overdue,
     period_class,
+
+    -- The group's own seven bands, as the pack's Debtors Summary shows them.
+    -- The finer bands roll up the way that summary rolls up ZARIB: 121-180 into
+    -- 121-210, 181-365 into 211-365. So 181-210 days sits in 211-365 here, as it
+    -- does in the client's summary.
+    case when ageing_band = 'age_0_30'    then '0-30 days'
+         when ageing_band = 'age_31_60'   then '31-60 days'
+         when ageing_band = 'age_61_90'   then '61-90 days'
+         when ageing_band = 'age_91_120'  then '91-120 days'
+         when ageing_band = 'age_121_180' then '121-210 days'
+         when ageing_band in ('age_181_240', 'age_241_300', 'age_301_365') then '211-365 days'
+         else 'Over 365 days' end                                   as group_band,
+    case when ageing_band = 'age_0_30'    then 1
+         when ageing_band = 'age_31_60'   then 2
+         when ageing_band = 'age_61_90'   then 3
+         when ageing_band = 'age_91_120'  then 4
+         when ageing_band = 'age_121_180' then 5
+         when ageing_band in ('age_181_240', 'age_241_300', 'age_301_365') then 6
+         else 7 end                                                 as group_band_order,
+
     cast(amount_local as numeric(20, 4)) as amount_local
 
 from (

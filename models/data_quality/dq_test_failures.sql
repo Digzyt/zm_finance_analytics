@@ -27,7 +27,11 @@ select
     e.metric_value,
     e.threshold,
     e.fail_reason,
-    c.exception_codes
+    c.exception_codes,
+    c.plain_english,
+    c.if_it_fails,
+    -- the build that produced this row; history in data_quality.dq_run_log
+    cast('{{ invocation_id }}' as {{ dbt.type_string() }}) as run_id
 from {{ ref('dq_test_evaluations') }} e
 left join {{ ref('dq_test_catalog') }} c on c.test_id = e.test_id
 where e.passed = false

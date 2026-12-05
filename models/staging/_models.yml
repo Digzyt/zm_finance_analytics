@@ -84,6 +84,27 @@ models:
       the figure. Both are non-null wherever an accrual exists, which is what
       rpt_subsidiary_tb.has_client_accrual keys off.
 
+  - name: stg_app_check_results
+    description: >
+      The tb_intake app's upload checks (H1-H9 hard, S1-S9 soft) for every
+      active pack, one row per period x check x entity, mapped through
+      dq_app_check_map to the warehouse control each one evidences. Feeds
+      dq_test_evaluations, so the app's exceptions reach dq_test_failures, the
+      Data Quality page and the alert emails like every other check. 'na'
+      results are dropped.
+    columns:
+      - name: test_id
+        tests: [not_null]
+      - name: check_id
+        tests: [not_null]
+      - name: status
+        tests:
+          - accepted_values:
+              values: ['pass', 'fail']
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          combination_of_columns: [period, check_id, entity]
+
   - name: stg_client_statement_totals
     description: >
       The client's own SCI and SFP control totals (Total Income, Total Expenses,
@@ -106,6 +127,26 @@ models:
     tests:
       - dbt_utils.unique_combination_of_columns:
           combination_of_columns: [company_name, period, metric]
+
+  - name: stg_client_tb_categories
+    description: >
+      The client's own KES consolidated TB, summed by the category they file each
+      row under (column A: Borrowings, Tax recoverable, Income Statement-Expenses
+      and so on), per entity per period, debit-positive KES. Read from
+      intake.tb_statement_extract. Feeds control C-29, which compares it with our
+      TB summed by statement_line.tb_category, so a classification that differs
+      from the client's, or a client reclassification, is flagged. The client's
+      derived Profit/loss row is excluded.
+    columns:
+      - name: company_name
+        tests: [not_null]
+      - name: period
+        tests: [not_null]
+      - name: tb_category
+        tests: [not_null]
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          combination_of_columns: [company_name, period, tb_category]
 
   - name: stg_debtor_analysis
     description: >
@@ -494,3 +535,39 @@ models:
               - company_name
               - statement_line
               - days_past_due
+
+  - name: stg_prior_year
+    description: >
+      Last year's YTD actual by Group P&L report line and month (LYTD), from the
+      LYMTD columns of the client's Budget and LYTD Comparison workbook
+      (Scripts/extract_budget.py --prior-year). Same basis as stg_budget: income
+      positive, expenses negative. A one-off legacy load for 2026, held as a
+      repository seed because it is a frozen snapshot; from 2027 prior year comes
+      from our own published actuals instead.
+    columns:
+      - name: report_line_code
+        tests: [not_null]
+      - name: period
+        tests: [not_null]
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [report_line_code, period]
+
+  - name: stg_prior_year_subsidiary
+    description: >
+      The same prior year at entity x statement line x month, on the
+      presentation basis of rpt_subsidiary_sci (income and expenses positive),
+      matching stg_budget_subsidiary. Self-tested by the extractor to roll up to
+      stg_prior_year exactly.
+    columns:
+      - name: company_name
+        tests: [not_null]
+      - name: statement_line_code
+        tests: [not_null]
+      - name: period
+        tests: [not_null]
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [company_name, statement_line_code, period]

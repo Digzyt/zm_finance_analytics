@@ -1,0 +1,15 @@
+check_id,test_id,check_title,note
+H1,C-01,File is a readable .xlsx within the size cap,The pack can be read at all: the precondition for establishing its period.
+H8,C-01,Selected period is consistent with the pack's contents,The period chosen at upload agrees with the pack's own headings and Rates date.
+H2,C-02,All eleven entity tabs present and named exactly,
+H4,C-02,Header row and required columns resolve on every entity tab,
+H5,C-02,No unrecognised column heading in a column we read,
+S5,C-02,No subtotal-looking rows inside the account range,
+S2,C-03,Accounts present last month and absent this month,
+H6,C-04,No account code reused for two different accounts,
+H7,C-04,No blank account code outside MENA,
+S7,C-04,Coding scheme unchanged against the prior month,
+H9,C-06,Every amount cell in a read column is numeric or empty,"On the intake route the TB is the pack itself, parsed cell by cell; this is the landing integrity test. C-27 proves the mart reproduces it."
+S9,C-09,No unheaded column carrying data next to a column we read,The unheaded netted / accrual column the control looks for.
+S4,C-19,Rates tab closing date is the period end,
+S8,C-19,Pack's own KES figures agree with our translation,

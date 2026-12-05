@@ -1,0 +1,89 @@
+version: 2
+
+models:
+
+  - name: dq_test_results
+    description: >
+      One row per control, the table behind the Data Quality page. Carries the
+      plain-English text for the page (dashboard review item 20): plain_english
+      says what the control checks, if_it_fails what to do when it fails, both
+      from dq_test_catalog; block_question / block_summary describe each of the
+      four blocks, from dq_block_guide. Sort blocks by block_order.
+    columns:
+      - name: plain_english
+        tests: [not_null]
+      - name: block_summary
+        tests: [not_null]
+
+  - name: dq_status_banner
+    description: >
+      One row per reporting period: the state of the data behind the dashboard,
+      for the status strip shown on every page (dashboard review item 52). Each
+      flag is read from dq_test_evaluations (C-27 TB reconciled, C-05 TB foots,
+      C-08 accruals, C-28 statement totals, C-29 TB categories, C-30 reference
+      data, C-11 consolidation variance), so the banner and the Data Quality page
+      cannot disagree. banner_text is the ready-made strip; is_latest_period
+      picks the current month. run_id and refreshed_at identify the build; the
+      history of builds is in data_quality.dq_run_log, written by the on-run-end
+      hook (macros/log_run_results.sql).
+    columns:
+      - name: period
+        tests: [not_null, unique]
+      - name: overall_status
+        tests:
+          - accepted_values:
+              values: ['OK', 'REVIEW']
+
+  - name: dq_alert_runs
+    description: >
+      One row per build that re-ran the data quality checks: run_id, built_at
+      and how many units failed. History, appended each build and never rebuilt
+      (full_refresh = false). dq_alerts uses it to find the previous build.
+    columns:
+      - name: run_id
+        tests: [not_null, unique]
+
+  - name: dq_failure_history
+    description: >
+      Every failed check unit for every build (dq_test_failures keeps only the
+      latest). History, appended each build and never rebuilt
+      (full_refresh = false). About 800 rows a build.
+    columns:
+      - name: run_id
+        tests: [not_null]
+
+  - name: dq_alerts
+    description: >
+      What changed in the data quality checks since the previous build, routed
+      to the people who should hear about it. One row per changed check unit
+      per recipient. alert_status is new, worsened, ongoing, resolved or
+      baseline (no earlier build to compare with, so nothing is sent).
+      triggers_alert (new or worsened) is what makes Scripts/send_dq_alerts.py
+      send a recipient a summary. Recipients come from the dq_alert_routing
+      seed, which holds placeholder names until the real owners are agreed.
+    columns:
+      - name: alert_status
+        tests:
+          - not_null
+          - accepted_values:
+              arguments:
+                values: ['new', 'worsened', 'ongoing', 'resolved', 'baseline']
+      - name: recipient_email
+        description: Null when no route matches. The test flags any alert that would go to no one.
+        tests:
+          - not_null:
+              config:
+                where: "triggers_alert"
+
+  - name: dq_failure_context
+    description: >
+      The facts behind each failed check unit (one row per dq_test_failures
+      row), so an alert can say what is wrong, why and what to do: the account
+      behind a C-29 category gap and the client category it pairs with, the
+      unmapped accounts behind C-20 / C-22 / C-28, whether a C-28 difference is
+      exactly the unmapped balance, and the revenue lines driving a C-34 gap.
+      issue_key groups the same issue across months. The client's TB tab has no
+      account codes, so only our side's accounts can be named.
+    columns:
+      - name: unit_key
+        tests: [not_null]

@@ -1,0 +1,96 @@
+# Partial rebuilds: one named selector per kind of change, so a change rebuilds
+# only what depends on it instead of the whole project. Each selector takes the
+# changed input and everything downstream of it, which always includes the
+# data_quality models, so the DQ page and the status banner stay current.
+#
+#   dbt build --selector after_mapping_change
+#
+# A full `dbt build` is still the safe default and is needed after a model
+# change. `dbt ls --selector <name>` lists what a selector will rebuild.
+
+selectors:
+
+  - name: after_tb_upload
+    description: A new or replaced trial balance uploaded through the tb_intake app.
+    definition:
+      method: source
+      value: intake
+      children: true
+
+  - name: after_mapping_change
+    description: An account mapped, remapped or end-dated in intake.account_map.
+    definition:
+      method: source
+      value: intake.account_map
+      children: true
+
+  # FX, tax, budget and eliminations are app-owned since PR #6: the models read
+  # intake.<table> through reference_source(), not the CSV seeds, so these start
+  # from the app's source tables. (The CSVs are only the rollback route.)
+  - name: after_fx_rates
+    description: FX rates changed in the app (intake.fx_rate).
+    definition:
+      method: source
+      value: intake.fx_rate
+      children: true
+
+  - name: after_tax_rates
+    description: Tax rates changed in the app (intake.tax_rate).
+    definition:
+      method: source
+      value: intake.tax_rate
+      children: true
+
+  - name: after_budget
+    description: The group or subsidiary budget changed in the app.
+    definition:
+      union:
+        - method: source
+          value: intake.budget
+          children: true
+        - method: source
+          value: intake.budget_subsidiary
+          children: true
+
+  - name: after_eliminations
+    description: Elimination journals changed in the app (intake.elimination_journal).
+    definition:
+      method: source
+      value: intake.elimination_journal
+      children: true
+
+  - name: after_debtors
+    description: seeds/reference/debtor_analysis.csv changed.
+    definition:
+      method: fqn
+      value: debtor_analysis
+      children: true
+
+  - name: after_earnings
+    description: seeds/reference/earnings_listing.csv changed.
+    definition:
+      method: fqn
+      value: earnings_listing
+      children: true
+
+  - name: dq_only
+    description: >
+      Only the Data Quality layer: the DQ catalog, block guide, external
+      results or alert routing changed, or the checks need re-running without
+      rebuilding marts.
+    definition:
+      union:
+        - method: tag
+          value: dq
+        - method: fqn
+          value: dq_test_catalog
+        - method: fqn
+          value: dq_block_guide
+        - method: fqn
+          value: dq_external_results
+        - method: fqn
+          value: dq_alert_routing
+        - method: fqn
+          value: dq_app_check_map
+        - method: fqn
+          value: stg_app_check_results

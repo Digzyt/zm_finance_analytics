@@ -293,26 +293,40 @@ c22 as (
 ),
 
 -- ---- C-25  report_line_map derived from account_map (no orphans) -------------
-am_keys as (select distinct company_name, local_account_no from {{ ref('stg_account_map') }}),
+-- C-25: every income-statement account in the latest period (taxation aside:
+-- the management P&L stops before tax) reaches a Group P&L line through
+-- report_line_rule (entity x statement line). One unit per account. Until
+-- December 2026 this tested the hand-kept report_line_map for orphan rows.
+c25_accounts as (
+    select company_name, local_account_no, max(description) as description,
+           statement_line_code, sum(amount_kes) as amount_kes
+    from {{ ref('int_tb_with_accruals') }}
+    where statement_type = 'SCI'
+      and coalesce(statement_line_code, '') <> 'taxation'
+      and period = (select p from latest_period)
+    group by company_name, local_account_no, statement_line_code
+),
 c25 as (
     select
         cast('C-25' as {{ dbt.type_string() }})                                    as test_id,
         (select p from latest_period)                                              as period,
-        cast('report-line-row' as {{ dbt.type_string() }})                         as unit_type,
-        cast(r.company_name || '|' || r.local_account_no || '|' || r.report_line_code
-             as {{ dbt.type_string() }})                                           as unit_key,
-        cast(r.company_name as {{ dbt.type_string() }})                            as entity,
-        cast(r.report_line_code || ' <- ' || r.local_account_no
+        cast('account' as {{ dbt.type_string() }})                                 as unit_type,
+        cast(a.company_name || '|' || a.local_account_no as {{ dbt.type_string() }}) as unit_key,
+        cast(a.company_name as {{ dbt.type_string() }})                            as entity,
+        cast(coalesce(r.report_line_code, '(none)') || ' <- ' || a.local_account_no
              as {{ dbt.type_string() }})                                           as description,
-        cast(0 as numeric(20,4))                                                   as metric_value,
+        cast(round(cast(a.amount_kes as numeric(20,4)), 4) as numeric(20,4))       as metric_value,
         cast(0 as numeric(20,4))                                                   as threshold,
-        (k.local_account_no is not null)                                           as passed,
-        case when k.local_account_no is null
-             then 'report_line_map row has no live account_map row (orphan)'
+        (r.report_line_code is not null)                                           as passed,
+        case when r.report_line_code is null
+             then 'Income-statement account ' || a.local_account_no || ' '''
+                  || coalesce(a.description, '') || ''' (' || coalesce(a.statement_line_code, 'not mapped')
+                  || ') has no Group P&L line, so its ' || round(cast(a.amount_kes as numeric(20,2)), 0)
+                  || ' KES is left out of the Group P&L'
              else null end                                                         as fail_reason
-    from {{ ref('stg_report_line_map') }} r
-    left join am_keys k
-           on k.company_name = r.company_name and k.local_account_no = r.local_account_no
+    from c25_accounts a
+    left join {{ ref('report_line_rule') }} r
+           on r.company_name = a.company_name and r.statement_line_code = a.statement_line_code
 ),
 
 -- ---- C-27  TB mart reproduces the client's TB after accruals, per account ----
@@ -452,6 +466,406 @@ c28 as (
            on o.company_name = c.company_name
           and o.period       = c.period
           and o.metric       = c.metric
+),
+
+-- ---- C-29  TB category totals tie to the client's KES consolidated TB -------
+-- Per entity-period-category, our translated TB summed by the client's own
+-- category names (statement_line.tb_category) against the client's `KES
+-- consolidated TB` (stg_client_tb_categories). C-28 checks seven totals; this
+-- checks the 25 categories underneath, so an account classified differently —
+-- by our map, or because the client reclassified it this month — moves two
+-- category totals and is flagged even when every statement total still ties.
+-- Unmapped balances appear as their own '(unmapped)' category.
+--
+-- Built on the client's basis, debit-positive KES: the computed tax is posted
+-- both sides (taxation and tax recoverable), and the translation difference is
+-- compared on Translation reserve, which is where the client's TB files it even
+-- in months its SCI presents it in expenses. Tolerance 100 KES: rounding in the
+-- client's own translation leaves a few tens of shillings across categories
+-- (MENA), which C-28 already reports at total level.
+c29_ours_rows as (
+    select t.company_name, t.period,
+           coalesce(sl.tb_category, '(unmapped)')                                 as tb_category,
+           t.amount_kes * coalesce(sl.sign_multiplier, 1)                          as kes
+    from {{ ref('int_tb_with_accruals') }} t
+    left join {{ ref('stg_statement_line') }} sl
+           on sl.statement_line_code = t.statement_line_code
+    union all
+    select company_name, period, 'Income Statement-Expenses', tax_adjustment_kes
+    from {{ ref('int_computed_tax') }}
+    union all
+    select company_name, period, 'Tax recoverable', -tax_adjustment_kes
+    from {{ ref('int_computed_tax') }}
+    union all
+    select company_name, period, 'Translation reserve', client_basis_plug_kes
+    from {{ ref('int_translation_reserve_plug') }}
+),
+c29_ours as (
+    select company_name, period,
+           cast(tb_category as {{ dbt.type_string() }})                            as tb_category,
+           cast(sum(kes) as numeric(20,4))                                         as ours_kes
+    from c29_ours_rows
+    group by company_name, period, tb_category
+),
+c29 as (
+    select
+        cast('C-29' as {{ dbt.type_string() }})                                    as test_id,
+        coalesce(c.period, o.period)                                               as period,
+        cast('entity-period-category' as {{ dbt.type_string() }})                  as unit_type,
+        cast(coalesce(c.company_name, o.company_name) || ' ' || coalesce(c.period, o.period)
+             || ' ' || coalesce(c.tb_category, o.tb_category) as {{ dbt.type_string() }}) as unit_key,
+        cast(coalesce(c.company_name, o.company_name) as {{ dbt.type_string() }}) as entity,
+        cast('TB category ' || coalesce(c.tb_category, o.tb_category) as {{ dbt.type_string() }}) as description,
+        cast(round(coalesce(o.ours_kes, 0) - coalesce(c.client_kes, 0), 4) as numeric(20,4)) as metric_value,
+        cast(100.0 as numeric(20,4))                                               as threshold,
+        abs(coalesce(o.ours_kes, 0) - coalesce(c.client_kes, 0)) <= 100.0          as passed,
+        case when abs(coalesce(o.ours_kes, 0) - coalesce(c.client_kes, 0)) <= 100.0 then null
+             when c.tb_category is null
+             then 'We have ' || round(o.ours_kes, 2) || ' in ' || o.tb_category
+                  || '; the client TB has nothing in this category'
+             when o.tb_category is null
+             then 'Client TB has ' || round(c.client_kes, 2) || ' in ' || c.tb_category
+                  || '; we have nothing in this category'
+             else c.tb_category || ' does not tie: ours ' || round(o.ours_kes, 2)
+                  || ' vs client ' || round(c.client_kes, 2)
+                  || ' (difference ' || round(o.ours_kes - c.client_kes, 2)
+                  || '). An account may be classified differently, or the client may have reclassified it this month'
+        end                                                                        as fail_reason
+    from {{ ref('stg_client_tb_categories') }} c
+    full outer join (
+        select * from c29_ours
+        where period in (select distinct period from {{ ref('stg_client_tb_categories') }})
+    ) o
+      on o.company_name = c.company_name
+     and o.period       = c.period
+     and o.tb_category  = c.tb_category
+),
+
+-- ---- C-30  Reference data covers every reporting period ----------------------
+-- Monthly reference files are extended by hand, and when one stops early nothing
+-- fails: an accrual nets to nil, a missing tax rate posts no tax, a missing
+-- budget shows N/A. The accrual overlay stopped at June that way, and so did the
+-- C&P / ZATL tax rates, both found only by reconciling to the client. This
+-- makes the gap an alert:
+--   * a monthly file, once it starts, must cover every trial-balance month up
+--     to the latest one (one row per file-period);
+--   * an entity carrying a client tax rate in the previous month must carry one
+--     this month too, unless its TB now has a taxation account of its own (one
+--     row per entity-period).
+-- FX rates are C-18's job and are not repeated here.
+{% set c30_files = ['budget', 'budget_subsidiary', 'elimination_journal', 'debtor_analysis'] %}
+c30_tb_periods as (
+    select distinct company_name, cast(period as {{ dbt.type_string() }}) as period
+    from {{ ref('int_tb_with_accruals') }}
+),
+c30_file_periods as (
+    {% for f in c30_files %}
+    select cast('{{ f }}' as {{ dbt.type_string() }}) as file_name,
+           cast(period as {{ dbt.type_string() }})    as period
+    from {{ ref('stg_' ~ f) }}
+    group by 2
+    {% if not loop.last %}union all{% endif %}
+    {% endfor %}
+),
+c30_expected as (
+    select f.file_name, p.period
+    from (select file_name, min(period) as first_period from c30_file_periods group by file_name) f
+    join (select distinct period from c30_tb_periods) p
+      on p.period >= f.first_period
+),
+c30_file_coverage as (
+    select
+        cast('C-30' as {{ dbt.type_string() }})                                    as test_id,
+        e.period,
+        cast('file-period' as {{ dbt.type_string() }})                             as unit_type,
+        cast(e.file_name || ' ' || e.period as {{ dbt.type_string() }})            as unit_key,
+        cast('ALL' as {{ dbt.type_string() }})                                     as entity,
+        cast('Reference file ' || e.file_name || ' covers the period' as {{ dbt.type_string() }}) as description,
+        cast(case when h.period is null then 1 else 0 end as numeric(20,4))        as metric_value,
+        cast(0 as numeric(20,4))                                                   as threshold,
+        h.period is not null                                                       as passed,
+        case when h.period is null
+             then e.file_name || ' has no rows for ' || e.period
+                  || ', although the trial balance does and the file started earlier. Extend the file for this month'
+             else null end                                                         as fail_reason
+    from c30_expected e
+    left join (select distinct file_name, period from c30_file_periods) h
+           on h.file_name = e.file_name
+          and h.period    = e.period
+),
+c30_tax_rates as (
+    select company_name, cast(period as {{ dbt.type_string() }}) as period
+    from {{ ref('stg_tax_rate') }}
+    group by 1, 2
+),
+c30_tax_accounts as (
+    select company_name, cast(period as {{ dbt.type_string() }}) as period
+    from {{ ref('int_tb_with_accruals') }}
+    where statement_line_code = 'taxation'
+    group by 1, 2
+    having abs(sum(amount_kes)) > 0.005
+),
+c30_entity_periods as (
+    select company_name, period,
+           lag(period) over (partition by company_name order by period)            as prior_period
+    from c30_tb_periods
+),
+c30_tax as (
+    select
+        cast('C-30' as {{ dbt.type_string() }})                                    as test_id,
+        ep.period,
+        cast('entity-period' as {{ dbt.type_string() }})                           as unit_type,
+        cast('tax_rate ' || ep.company_name || ' ' || ep.period as {{ dbt.type_string() }}) as unit_key,
+        cast(ep.company_name as {{ dbt.type_string() }})                           as entity,
+        cast('Computed tax rate continues from the prior month' as {{ dbt.type_string() }}) as description,
+        cast(case when r.period is null and a.period is null then 1 else 0 end as numeric(20,4)) as metric_value,
+        cast(0 as numeric(20,4))                                                   as threshold,
+        r.period is not null or a.period is not null                              as passed,
+        case when r.period is null and a.period is null
+             then ep.company_name || ' had a tax rate in ' || ep.prior_period || ' but none in ' || ep.period
+                  || ', and its TB has no taxation account, so no tax is charged. Add the tax_rate row'
+             else null end                                                         as fail_reason
+    from c30_entity_periods ep
+    join c30_tax_rates rp
+      on rp.company_name = ep.company_name
+     and rp.period       = ep.prior_period
+    left join c30_tax_rates r
+           on r.company_name = ep.company_name
+          and r.period       = ep.period
+    left join c30_tax_accounts a
+           on a.company_name = ep.company_name
+          and a.period       = ep.period
+),
+c30 as (
+    select * from c30_file_coverage
+    union all
+    select * from c30_tax
+),
+
+-- ---- C-31  Debtor listing ties to TB trade receivables -----------------------
+-- Per entity-period, the client listing (rpt_debtor_analysis, KES at closing)
+-- against the trial balance's trade_receivables line, for every month a listing
+-- exists. A consolidated entity with receivables but no listing fails, and so
+-- does a listing with no receivables in the TB. Uganda is equity-accounted and
+-- has no TB, so it is out of scope.
+c31_debtors as (
+    select company_name, period, cast(sum(total_kes) as numeric(20,4)) as kes, count(*) as clients
+    from {{ ref('rpt_debtor_analysis') }}
+    group by company_name, period
+),
+c31_tb as (
+    select company_name, period, cast(sum(amount_kes) as numeric(20,4)) as kes
+    from {{ ref('fct_trial_balance') }}
+    where statement_line_code = 'trade_receivables'
+      and period in (select distinct period from c31_debtors)
+    group by company_name, period
+    -- under 1,000 KES is a rounding residue (ZHL carries 1 KES), not a debtor book
+    having abs(sum(amount_kes)) >= 1000
+),
+c31_joined as (
+    select coalesce(d.company_name, t.company_name)          as company_name,
+           coalesce(d.period, t.period)                      as period,
+           d.kes as debtors_kes, d.clients, t.kes as tb_kes
+    from c31_debtors d
+    full outer join c31_tb t
+      on t.company_name = d.company_name and t.period = d.period
+),
+c31 as (
+    select
+        cast('C-31' as {{ dbt.type_string() }})                                    as test_id,
+        j.period,
+        cast('entity-period' as {{ dbt.type_string() }})                           as unit_type,
+        cast(j.company_name || ' ' || j.period as {{ dbt.type_string() }})         as unit_key,
+        cast(j.company_name as {{ dbt.type_string() }})                            as entity,
+        cast('Debtor listing ties to TB trade receivables' as {{ dbt.type_string() }}) as description,
+        cast(round(coalesce(j.debtors_kes, 0) - coalesce(j.tb_kes, 0), 4) as numeric(20,4)) as metric_value,
+        cast(round(0.01 * abs(coalesce(j.tb_kes, 0)), 4) as numeric(20,4))        as threshold,
+        j.debtors_kes is not null and j.tb_kes is not null
+            and abs(j.debtors_kes - j.tb_kes) <= 0.01 * abs(j.tb_kes)             as passed,
+        case when j.debtors_kes is null
+             then 'No debtor listing for ' || j.company_name || ' in ' || j.period
+                  || ', although its TB carries trade receivables of '
+                  || round(cast(j.tb_kes as numeric(20,2)), 0) || ' KES'
+             when j.tb_kes is null
+             then 'Debtor listing of ' || round(cast(j.debtors_kes as numeric(20,2)), 0)
+                  || ' KES, but the TB has no trade receivables for ' || j.company_name
+             when abs(j.debtors_kes - j.tb_kes) > 0.01 * abs(j.tb_kes)
+             then 'Listing ' || round(cast(j.debtors_kes as numeric(20,2)), 0) || ' KES ('
+                  || j.clients || ' lines) vs TB trade receivables '
+                  || round(cast(j.tb_kes as numeric(20,2)), 0) || ' KES: difference '
+                  || round(cast(j.debtors_kes - j.tb_kes as numeric(20,2)), 0)
+             else null end                                                         as fail_reason
+    from c31_joined j
+    join {{ ref('stg_entity') }} e
+      on e.entity_code = j.company_name
+     and e.consolidation_method <> 'Equity'
+),
+
+-- ---- C-32  New accounts are reviewed ----------------------------------------
+-- An account appearing for the first time, in any month after the entity's
+-- first loaded month, is listed for review in that month with the mapping it
+-- has (or that it has none) and who mapped it. Every other account passes, so
+-- the page reads "n new accounts out of all accounts this month".
+c32_first as (
+    select company_name, local_account_no, min(period) as first_period
+    from {{ ref('rpt_subsidiary_tb') }}
+    group by company_name, local_account_no
+),
+c32_entity_first as (
+    select company_name, min(period) as first_period
+    from {{ ref('rpt_subsidiary_tb') }}
+    group by company_name
+),
+c32_mapper as (
+    select company_name, local_account_no, created_by, created_at,
+           row_number() over (partition by company_name, local_account_no
+                              order by created_at desc, mapping_id desc) as rn
+    from {{ source('intake', 'account_map') }}
+    where deleted_at is null
+),
+c32 as (
+    select
+        cast('C-32' as {{ dbt.type_string() }})                                    as test_id,
+        t.period,
+        cast('company-period-account' as {{ dbt.type_string() }})                  as unit_type,
+        cast(t.company_name || '|' || t.period || '|' || t.local_account_no
+             as {{ dbt.type_string() }})                                           as unit_key,
+        cast(t.company_name as {{ dbt.type_string() }})                            as entity,
+        cast(t.description as {{ dbt.type_string() }})                             as description,
+        cast(t.amount_after_accruals_kes as numeric(20,4))                         as metric_value,
+        cast(0 as numeric(20,4))                                                   as threshold,
+        not (t.period = f.first_period and t.period > ef.first_period)             as passed,
+        case when t.period = f.first_period and t.period > ef.first_period
+             then 'New account this month, balance '
+                  || round(cast(t.amount_after_accruals_kes as numeric(20,2)), 0) || ' KES. '
+                  || case when t.statement_line_code is null
+                          then 'Not mapped: map it in the intake app (see C-20)'
+                          else 'Mapped to ' || t.statement_line_code
+                               || coalesce(' by ' || m.created_by, '')
+                               || '. Confirm the mapping is right' end
+             else null end                                                         as fail_reason
+    from {{ ref('rpt_subsidiary_tb') }} t
+    join c32_first f
+      on f.company_name = t.company_name and f.local_account_no = t.local_account_no
+    join c32_entity_first ef
+      on ef.company_name = t.company_name
+    left join c32_mapper m
+           on m.company_name = t.company_name
+          and m.local_account_no = t.local_account_no
+          and m.rn = 1
+),
+
+-- ---- C-33  Account-map changes since the last build are reviewed -------------
+-- Every row of intake.account_map added, edited, end-dated or deleted since the
+-- last build whose DQ alerts were SENT is listed, with who did it and why.
+-- Unchanged rows pass. Measuring from the last sent build, not merely the last
+-- build, means a manual build in between cannot hide a change from the alerts
+-- (review on PR #5). Before any alert has been sent the window starts at the
+-- previous build (data_quality.dq_run_log), and with no run log at all (a
+-- fresh warehouse) it is the last 7 days.
+{% set run_log = adapter.get_relation(database=target.database,
+                                      schema='data_quality', identifier='dq_run_log') %}
+{% set alert_sent = adapter.get_relation(database=target.database,
+                                         schema='data_quality', identifier='dq_alert_sent') %}
+c33_since as (
+    select coalesce(
+        {% if run_log is not none and alert_sent is not none %}
+        (select max(l.started_at) from {{ run_log }} l
+          where l.run_id in (select run_id from {{ alert_sent }} where mode = 'sent')),
+        {% endif %}
+        {% if run_log is not none %}
+        (select max(started_at) from {{ run_log }} where command = 'build'),
+        {% endif %}
+        current_timestamp - interval '7 days') as since
+),
+c33 as (
+    select
+        cast('C-33' as {{ dbt.type_string() }})                                    as test_id,
+        (select p from latest_period)                                              as period,
+        cast('mapping' as {{ dbt.type_string() }})                                 as unit_type,
+        cast(a.company_name || '|' || a.local_account_no || '|' || a.mapping_id
+             as {{ dbt.type_string() }})                                           as unit_key,
+        cast(a.company_name as {{ dbt.type_string() }})                            as entity,
+        cast(a.local_account_no || ' -> ' || a.statement_line_code
+             as {{ dbt.type_string() }})                                           as description,
+        cast(a.mapping_id as numeric(20,4))                                        as metric_value,
+        cast(0 as numeric(20,4))                                                   as threshold,
+        not coalesce(a.created_at > s.since or a.updated_at > s.since
+                     or a.deleted_at > s.since, false)                             as passed,
+        case when a.deleted_at > s.since
+             then 'Deleted by ' || coalesce(a.deleted_by, '?') || ' on '
+                  || to_char(a.deleted_at, 'YYYY-MM-DD HH24:MI')
+                  || coalesce(': ' || a.delete_reason, '')
+             when a.created_at > s.since
+             then 'Added by ' || coalesce(a.created_by, '?') || ' on '
+                  || to_char(a.created_at, 'YYYY-MM-DD HH24:MI') || ', effective from '
+                  || cast(a.effective_from as {{ dbt.type_string() }})
+                  || coalesce(': ' || a.notes, '')
+             when a.updated_at > s.since
+             then 'Changed by ' || coalesce(a.updated_by, '?') || ' on '
+                  || to_char(a.updated_at, 'YYYY-MM-DD HH24:MI')
+                  || coalesce(', now effective to ' || cast(a.effective_to as {{ dbt.type_string() }}), '')
+             else null end                                                         as fail_reason
+    from {{ source('intake', 'account_map') }} a
+    cross join c33_since s
+    where a.deleted_at is null or a.deleted_at > s.since
+),
+
+-- ---- C-34  Earnings Listing ties to TB income by month -----------------------
+-- Per entity-month, in local currency, the listing's revenue against the month's
+-- movement in TB income (rpt_earnings_tb_recon). The listing's YTD-only figures
+-- have no month, so they do not count here; the reason shows the YTD gap, which
+-- includes them. Reported, never adjusted. Uganda is equity-accounted and has no
+-- TB, so it is out of scope. The floor absorbs source rounding.
+c34_entity as (
+    select company_name, period, max(currency) as currency,
+           sum(listing_month_local) as listing_local,
+           sum(tb_month_local)      as tb_local,
+           sum(ytd_diff_local)      as ytd_gap_local
+    from {{ ref('rpt_earnings_tb_recon') }}
+    where consolidation_method <> 'Equity'
+    group by company_name, period
+),
+c34 as (
+    select
+        cast('C-34' as {{ dbt.type_string() }})                                    as test_id,
+        j.period,
+        cast('entity-period' as {{ dbt.type_string() }})                           as unit_type,
+        cast(j.company_name || ' ' || j.period as {{ dbt.type_string() }})         as unit_key,
+        cast(j.company_name as {{ dbt.type_string() }})                            as entity,
+        cast('Earnings Listing ties to TB income by month' as {{ dbt.type_string() }}) as description,
+        cast(round(j.listing_local - j.tb_local, 4) as numeric(20,4))              as metric_value,
+        cast(round(greatest(10, 0.0001 * abs(j.tb_local)), 4) as numeric(20,4))    as threshold,
+        abs(j.listing_local - j.tb_local) <= greatest(10, 0.0001 * abs(j.tb_local)) as passed,
+        case when abs(j.listing_local - j.tb_local) > greatest(10, 0.0001 * abs(j.tb_local))
+             then 'Listing ' || round(cast(j.listing_local as numeric(20,2)), 0)
+                  || ' vs TB movement ' || round(cast(j.tb_local as numeric(20,2)), 0)
+                  || ' ' || j.currency || ': month difference '
+                  || round(cast(j.listing_local - j.tb_local as numeric(20,2)), 0)
+                  || ', YTD difference ' || round(cast(j.ytd_gap_local as numeric(20,2)), 0)
+             else null end                                                         as fail_reason
+    from c34_entity j
+),
+
+-- ---- C-01 C-02 C-03 C-04 C-06 C-09 C-19  the tb_intake app's upload checks ----
+-- One row per app check per entity for each active pack, under the control it
+-- evidences (stg_app_check_results / dq_app_check_map). These controls used to
+-- be hand-typed in dq_external_results; dq_test_results now prefers these rows.
+app_checks as (
+    select
+        cast(a.test_id as {{ dbt.type_string() }})                                 as test_id,
+        a.period,
+        cast('app check' as {{ dbt.type_string() }})                               as unit_type,
+        cast(a.check_id || ' ' || a.entity || ' ' || a.period as {{ dbt.type_string() }}) as unit_key,
+        cast(a.entity as {{ dbt.type_string() }})                                  as entity,
+        cast(a.check_id || ': ' || a.check_title as {{ dbt.type_string() }})       as description,
+        cast(coalesce(a.affected_count, 0) as numeric(20,4))                       as metric_value,
+        cast(0 as numeric(20,4))                                                   as threshold,
+        a.status = 'pass'                                                          as passed,
+        case when a.status = 'fail'
+             then cast('Upload check ' || a.check_id || ': ' || a.message as {{ dbt.type_string() }})
+             else null end                                                         as fail_reason
+    from {{ ref('stg_app_check_results') }} a
 )
 
 select * from c05
@@ -466,3 +880,10 @@ union all select * from c22
 union all select * from c25
 union all select * from c27
 union all select * from c28
+union all select * from c29
+union all select * from c30
+union all select * from c31
+union all select * from c32
+union all select * from c33
+union all select * from c34
+union all select * from app_checks

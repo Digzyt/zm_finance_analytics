@@ -320,6 +320,26 @@ sources:
           - name: upload_id
           - name: status
 
+      - name: tb_validation_result
+        description: >
+          One row per upload check (H1-H9 hard, S1-S9 soft) per entity for every
+          landed upload, written by the tb_intake app as it validates a pack.
+          Read by stg_app_check_results, which feeds controls C-01, C-02, C-03,
+          C-04, C-06, C-09 and C-19. A pack refused by a hard check is not
+          landed, so its results are not stored here.
+        columns:
+          - name: upload_id
+          - name: period
+            description: Month-end date of the period the pack reports.
+          - name: check_id
+            description: H1-H9 or S1-S9.
+          - name: entity_code
+            description: The entity the result is about; null for pack-wide checks.
+          - name: status
+            description: pass, fail or na.
+          - name: message
+            description: The app's plain-English result, naming the accounts or cells involved.
+
       # Reference data, written by the tb_intake app's Reference data
       # screens rather than by a dbt seed, so adding a month of FX rates or
       # correcting a tax rate is a Finance action rather than an engineering

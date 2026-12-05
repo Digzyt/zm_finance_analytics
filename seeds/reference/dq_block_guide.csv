@@ -1,0 +1,5 @@
+block,block_order,block_question,block_summary
+A. TB intake & integrity,1,Is the trial balance complete and correct?,"Checks that the trial balance we loaded is complete, balances, and is exactly what the client sent, account by account."
+B. Manual overlays,2,Are the figures Finance adds correct?,"Checks the figures Finance supplies outside the trial balance (accruals, tax, eliminations, budget, debtors): each must be complete for every month and must not change a total it should not."
+C. Translation & mapping,3,Is every account converted and placed correctly?,"Checks that every account is converted to KES at the right rate and lands on the right statement line, so no money is left out or counted twice."
+D. Output & release,4,Do our statements agree with the client's?,"Checks that the statements on the dashboard agree with the client's own trial balance and statements, and that nothing is released before Finance signs off."

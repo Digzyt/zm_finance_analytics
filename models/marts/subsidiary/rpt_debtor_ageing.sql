@@ -15,7 +15,9 @@
 -- current / overdue split — so a visual can show the aged-balance waterfall
 -- without re-bucketing.
 --
--- Amounts are functional currency, per rpt_debtor_analysis. Both marts read
+-- Amounts are functional currency, per rpt_debtor_analysis, and in KES at the
+-- period's closing rate (amount_kes). group_band / group_band_order give the
+-- group's seven summary bands for visuals that follow the pack's own summary. Both marts read
 -- the same long source (int_debtor_ageing) so they reconcile by construction:
 -- summing rpt_debtor_ageing over the bands of a client equals that client's
 -- age_bucket_sum in rpt_debtor_analysis.
@@ -30,10 +32,15 @@ joined as (
         s.*,
         e.entity_name,
         e.region,
-        e.functional_ccy
+        e.functional_ccy,
+        f.rate_to_kes as fx_rate_closing
     from src s
     left join {{ ref('dim_entity') }} e
            on e.entity_code = s.company_name
+    left join {{ ref('stg_fx_rate') }} f
+           on f.currency  = e.functional_ccy
+          and f.period    = s.period
+          and f.rate_type = 'CLOSING'
 ),
 
 grouped as (
@@ -51,11 +58,15 @@ grouped as (
         is_current,
         is_overdue,
         period_class,
+        group_band,
+        group_band_order,
+        fx_rate_closing,
         cast(sum(amount_local) as numeric(20, 4)) as amount_local
     from joined
     group by period, company_name, entity_name, region, functional_ccy,
              department_unit, division_name, ageing_band, band_label,
-             band_order, is_current, is_overdue, period_class
+             band_order, is_current, is_overdue, period_class,
+             group_band, group_band_order, fx_rate_closing
 )
 
 select
@@ -73,8 +84,13 @@ select
     is_current,
     is_overdue,
     period_class,
+    group_band,
+    group_band_order,
 
     amount_local,
+    -- KES at the period's closing rate: debtors are a balance-sheet item
+    fx_rate_closing,
+    cast(amount_local * fx_rate_closing as numeric(20, 4)) as amount_kes,
     -- share of this band within its (company, period) exposure, for profile bars
     cast(amount_local
          / nullif(sum(amount_local) over (
