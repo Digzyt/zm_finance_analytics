@@ -32,7 +32,7 @@ periods as (
 select
     src."Company_Name",
     -- synthetic stable account code derived from the description string
-    'MENA-' || upper(substr(md5(src."Description_Source"), 1, 10)) as "G_L_Account_No",
+    {{ zamara_finance.mena_account_code('src."Description_Source"') }} as "G_L_Account_No",
     src."Description_Source"                                       as "Description",
     src."Amount",
     src."Amount_KES",

@@ -116,7 +116,7 @@ select
          else cast(coalesce(collections_1st_10th, 0) / nullif(total, 0) as numeric(10, 4))
     end as collection_rate,
 
-    case when overdue_amount > 0 then true else false end as has_overdue,
+    {{ zamara_finance.bool_expr('overdue_amount > 0') }} as has_overdue,
 
     -- ---- KES at the period's closing rate ------------------------------------
     fx_rate_closing,

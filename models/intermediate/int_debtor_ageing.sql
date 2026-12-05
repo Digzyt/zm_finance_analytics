@@ -76,76 +76,76 @@ from (
     select period, company_name, reporting_date, department_unit, division_name,
            client_name, client_id, currency, total, os_balance, collections_1st_10th,
            'age_0_30' as ageing_band, '0-30 days' as band_label, 1 as band_order,
-           true as is_current, false as is_overdue, 'Current' as period_class,
+           {{ zamara_finance.bool_literal(true) }} as is_current, {{ zamara_finance.bool_literal(false) }} as is_overdue, 'Current' as period_class,
            age_0_30 as amount_local from src
     union all
     -- 31-60 days
     select period, company_name, reporting_date, department_unit, division_name,
            client_name, client_id, currency, total, os_balance, collections_1st_10th,
            'age_31_60' as ageing_band, '31-60 days' as band_label, 2 as band_order,
-           false as is_current, true as is_overdue, 'Overdue 30-90' as period_class,
+           {{ zamara_finance.bool_literal(false) }} as is_current, {{ zamara_finance.bool_literal(true) }} as is_overdue, 'Overdue 30-90' as period_class,
            age_31_60 as amount_local from src
     union all
     -- 61-90 days
     select period, company_name, reporting_date, department_unit, division_name,
            client_name, client_id, currency, total, os_balance, collections_1st_10th,
            'age_61_90' as ageing_band, '61-90 days' as band_label, 3 as band_order,
-           false as is_current, true as is_overdue, 'Overdue 30-90' as period_class,
+           {{ zamara_finance.bool_literal(false) }} as is_current, {{ zamara_finance.bool_literal(true) }} as is_overdue, 'Overdue 30-90' as period_class,
            age_61_90 as amount_local from src
     union all
     -- 91-120 days
     select period, company_name, reporting_date, department_unit, division_name,
            client_name, client_id, currency, total, os_balance, collections_1st_10th,
            'age_91_120' as ageing_band, '91-120 days' as band_label, 4 as band_order,
-           false as is_current, true as is_overdue, 'Overdue 91-180' as period_class,
+           {{ zamara_finance.bool_literal(false) }} as is_current, {{ zamara_finance.bool_literal(true) }} as is_overdue, 'Overdue 91-180' as period_class,
            age_91_120 as amount_local from src
     union all
     -- 121-180 days
     select period, company_name, reporting_date, department_unit, division_name,
            client_name, client_id, currency, total, os_balance, collections_1st_10th,
            'age_121_180' as ageing_band, '121-180 days' as band_label, 5 as band_order,
-           false as is_current, true as is_overdue, 'Overdue 91-180' as period_class,
+           {{ zamara_finance.bool_literal(false) }} as is_current, {{ zamara_finance.bool_literal(true) }} as is_overdue, 'Overdue 91-180' as period_class,
            age_121_180 as amount_local from src
     union all
     -- 181-240 days
     select period, company_name, reporting_date, department_unit, division_name,
            client_name, client_id, currency, total, os_balance, collections_1st_10th,
            'age_181_240' as ageing_band, '181-240 days' as band_label, 6 as band_order,
-           false as is_current, true as is_overdue, 'Overdue 181-365' as period_class,
+           {{ zamara_finance.bool_literal(false) }} as is_current, {{ zamara_finance.bool_literal(true) }} as is_overdue, 'Overdue 181-365' as period_class,
            age_181_240 as amount_local from src
     union all
     -- 241-300 days
     select period, company_name, reporting_date, department_unit, division_name,
            client_name, client_id, currency, total, os_balance, collections_1st_10th,
            'age_241_300' as ageing_band, '241-300 days' as band_label, 7 as band_order,
-           false as is_current, true as is_overdue, 'Overdue 181-365' as period_class,
+           {{ zamara_finance.bool_literal(false) }} as is_current, {{ zamara_finance.bool_literal(true) }} as is_overdue, 'Overdue 181-365' as period_class,
            age_241_300 as amount_local from src
     union all
     -- 301-365 days
     select period, company_name, reporting_date, department_unit, division_name,
            client_name, client_id, currency, total, os_balance, collections_1st_10th,
            'age_301_365' as ageing_band, '301-365 days' as band_label, 8 as band_order,
-           false as is_current, true as is_overdue, 'Overdue 181-365' as period_class,
+           {{ zamara_finance.bool_literal(false) }} as is_current, {{ zamara_finance.bool_literal(true) }} as is_overdue, 'Overdue 181-365' as period_class,
            age_301_365 as amount_local from src
     union all
     -- 1-2 years
     select period, company_name, reporting_date, department_unit, division_name,
            client_name, client_id, currency, total, os_balance, collections_1st_10th,
            'age_1_2y' as ageing_band, '1-2 years' as band_label, 9 as band_order,
-           false as is_current, true as is_overdue, 'Overdue 1-2y' as period_class,
+           {{ zamara_finance.bool_literal(false) }} as is_current, {{ zamara_finance.bool_literal(true) }} as is_overdue, 'Overdue 1-2y' as period_class,
            age_1_2y as amount_local from src
     union all
     -- 2-3 years
     select period, company_name, reporting_date, department_unit, division_name,
            client_name, client_id, currency, total, os_balance, collections_1st_10th,
            'age_2_3y' as ageing_band, '2-3 years' as band_label, 10 as band_order,
-           false as is_current, true as is_overdue, 'Overdue >2y' as period_class,
+           {{ zamara_finance.bool_literal(false) }} as is_current, {{ zamara_finance.bool_literal(true) }} as is_overdue, 'Overdue >2y' as period_class,
            age_2_3y as amount_local from src
     -- >3 years
     union all
     select period, company_name, reporting_date, department_unit, division_name,
            client_name, client_id, currency, total, os_balance, collections_1st_10th,
            'age_gt_3y' as ageing_band, '>3 years' as band_label, 11 as band_order,
-           false as is_current, true as is_overdue, 'Overdue >2y' as period_class,
+           {{ zamara_finance.bool_literal(false) }} as is_current, {{ zamara_finance.bool_literal(true) }} as is_overdue, 'Overdue >2y' as period_class,
            age_gt_3y as amount_local from src
 ) unpivoted

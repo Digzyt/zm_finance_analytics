@@ -39,6 +39,27 @@
 
 
 {# -----------------------------------------------------------------------------
+   mena_account_code — MENA has no account-code column, so its code is
+   synthesised from the description. The rule lives HERE and nowhere else:
+   stg_mena_descriptive_tb, stg_tb_snapshot (via the intake app's
+   parser.mena_code) and the codebook must all agree byte-for-byte, or 75
+   accounts silently re-key.
+
+   Postgres md5() returns lowercase hex; Fabric's convert(..., 2) returns
+   uppercase. Taking substring() first and upper() after makes both routes
+   identical. Verified 5 Dec 2026 against all 91 live MENA descriptions:
+   Postgres, Fabric and Python agree on every one.
+
+   `substring(x, 1, 10)` is used rather than substr() because it is valid on
+   BOTH dialects; substr() is Postgres-only.
+----------------------------------------------------------------------------- #}
+
+{% macro mena_account_code(col) -%}
+    {{ dbt.concat(["'MENA-'", "upper(substring(" ~ zamara_finance.safe_string_md5(col) ~ ", 1, 10))"]) }}
+{%- endmacro %}
+
+
+{# -----------------------------------------------------------------------------
    year_month_string — format a date column as 'YYYY-MM' string. Used for the
    period column. Postgres uses TO_CHAR; Fabric uses FORMAT.
 ----------------------------------------------------------------------------- #}
@@ -111,6 +132,62 @@
   {%- endif -%}
   {{- '%04d-%02d-%02d' | format(y, m, d) -}}
 {% endmacro %}
+
+
+{# -----------------------------------------------------------------------------
+   Booleans.
+
+   PostgreSQL has a real boolean type and `true`/`false` literals. T-SQL has
+   NEITHER: `select x <= 1 as passed` is a syntax error, and `where false` does
+   not parse. The nearest equivalent is BIT with 1/0, which is a value and not a
+   predicate -- so a boolean needs different SQL where it is PRODUCED and where
+   it is CONSUMED. Hence three macros rather than one.
+
+     bool_expr(expr)     a predicate emitted as a boolean-valued COLUMN
+     bool_literal(v)     a true/false constant emitted as a column value
+     is_true(col) /
+     is_false(col)       reading such a column back in a predicate
+
+   Always read a boolean column through is_true / is_false. `where passed` and
+   `where passed = false` both work on Postgres and both break on Fabric.
+----------------------------------------------------------------------------- #}
+
+{% macro bool_expr(expr) -%}
+    {{ adapter.dispatch('bool_expr', 'zamara_finance')(expr) }}
+{%- endmacro %}
+
+{% macro default__bool_expr(expr) -%}({{ expr }}){%- endmacro %}
+
+{% macro fabric__bool_expr(expr) -%}
+cast(case when {{ expr }} then 1 else 0 end as bit)
+{%- endmacro %}
+
+
+{% macro bool_literal(value) -%}
+    {{ adapter.dispatch('bool_literal', 'zamara_finance')(value) }}
+{%- endmacro %}
+
+{% macro default__bool_literal(value) -%}{{ 'true' if value else 'false' }}{%- endmacro %}
+
+{% macro fabric__bool_literal(value) -%}cast({{ 1 if value else 0 }} as bit){%- endmacro %}
+
+
+{% macro is_true(col) -%}
+    {{ adapter.dispatch('is_true', 'zamara_finance')(col) }}
+{%- endmacro %}
+
+{% macro default__is_true(col) -%}({{ col }}){%- endmacro %}
+
+{% macro fabric__is_true(col) -%}({{ col }} = 1){%- endmacro %}
+
+
+{% macro is_false(col) -%}
+    {{ adapter.dispatch('is_false', 'zamara_finance')(col) }}
+{%- endmacro %}
+
+{% macro default__is_false(col) -%}(not {{ col }}){%- endmacro %}
+
+{% macro fabric__is_false(col) -%}({{ col }} = 0){%- endmacro %}
 
 
 {# -----------------------------------------------------------------------------
